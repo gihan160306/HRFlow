@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -18,41 +18,85 @@ import {
   ScrollText,
   BookOpen,
   Bell,
+  ChevronDown,
   X,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import logoSvg from '../assets/logo.svg';
 
-const NAV_ITEMS = [
-  { path: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
-  { path: '/employees', label: 'Nhân viên', icon: Users, roles: ['ADMIN', 'HR', 'MANAGER'] },
-  // Manager không có thao tác nào trên danh mục phòng ban -> ẩn khỏi menu.
-  { path: '/departments', label: 'Phòng ban', icon: Building2, roles: ['ADMIN', 'HR'] },
-  { path: '/contracts', label: 'Hợp đồng', icon: FileCheck2, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
-  { path: '/attendance', label: 'Chấm công', icon: Clock, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
-  { path: '/leave', label: 'Nghỉ phép', icon: CalendarDays, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
-  { path: '/overtime', label: 'Tăng ca (OT)', icon: Zap, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
-  // Payroll: theo grant (VIEW/PREPARE/APPROVE/LOCK), không theo role.
-  { path: '/payroll', label: 'Kỳ lương', icon: Calculator, grant: true },
-  { path: '/payroll/settings', label: 'Cấu hình & điều chỉnh lương', icon: SlidersHorizontal, grant: true, roles: ['HR'] },
-  { path: '/payslip', label: 'Phiếu lương cá nhân', icon: Receipt, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
-  { path: '/income', label: 'Thu nhập khác & doanh thu', icon: Wallet, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
-  { path: '/reports', label: 'Báo cáo', icon: BarChart3, roles: ['ADMIN', 'HR', 'MANAGER'] },
-  { path: '/accounts', label: 'Tài khoản & phân quyền', icon: ShieldCheck, roles: ['ADMIN', 'HR'] },
-  { path: '/approval-routes', label: 'Tuyến duyệt', icon: GitBranch, roles: ['ADMIN', 'HR'] },
-  { path: '/audit', label: 'Nhật ký hệ thống', icon: ScrollText, roles: ['ADMIN', 'HR'] },
-  { path: '/catalog', label: 'Danh mục', icon: BookOpen },
-  { path: '/notifications', label: 'Thông báo', icon: Bell },
+const NAV_GROUPS = [
+  {
+    id: 'overview',
+    label: null,
+    collapsible: false,
+    items: [{ path: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard }],
+  },
+  {
+    id: 'org',
+    label: 'Tổ chức & Nhân sự',
+    collapsible: true,
+    items: [
+      { path: '/employees', label: 'Nhân viên', icon: Users, roles: ['ADMIN', 'HR', 'MANAGER'] },
+      // Manager không có thao tác nào trên danh mục phòng ban -> ẩn khỏi menu.
+      { path: '/departments', label: 'Phòng ban', icon: Building2, roles: ['ADMIN', 'HR'] },
+      { path: '/contracts', label: 'Hợp đồng', icon: FileCheck2, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
+    ],
+  },
+  {
+    id: 'time',
+    label: 'Thời gian & Chấm công',
+    collapsible: true,
+    items: [
+      { path: '/attendance', label: 'Chấm công', icon: Clock, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
+      { path: '/leave', label: 'Nghỉ phép', icon: CalendarDays, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
+      { path: '/overtime', label: 'Tăng ca (OT)', icon: Zap, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
+    ],
+  },
+  {
+    id: 'payroll',
+    label: 'Lương & Phúc lợi',
+    collapsible: true,
+    items: [
+      // Payroll: theo grant (VIEW/PREPARE/APPROVE/LOCK), không theo role.
+      { path: '/payroll', label: 'Kỳ lương', icon: Calculator, grant: true },
+      { path: '/payroll/settings', label: 'Cấu hình & điều chỉnh lương', icon: SlidersHorizontal, grant: true, roles: ['HR'] },
+      { path: '/payslip', label: 'Phiếu lương cá nhân', icon: Receipt, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
+      { path: '/income', label: 'Thu nhập khác & doanh thu', icon: Wallet, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
+    ],
+  },
+  {
+    id: 'analytics',
+    label: 'Phân tích & Báo cáo',
+    collapsible: false,
+    items: [{ path: '/reports', label: 'Báo cáo', icon: BarChart3, roles: ['ADMIN', 'HR', 'MANAGER'] }],
+  },
+  {
+    id: 'system',
+    label: 'Quản trị & Hệ thống',
+    collapsible: true,
+    items: [
+      { path: '/accounts', label: 'Tài khoản & phân quyền', icon: ShieldCheck, roles: ['ADMIN', 'HR'] },
+      { path: '/approval-routes', label: 'Tuyến duyệt', icon: GitBranch, roles: ['ADMIN', 'HR'] },
+      { path: '/audit', label: 'Nhật ký hệ thống', icon: ScrollText, roles: ['ADMIN', 'HR'] },
+      { path: '/catalog', label: 'Danh mục', icon: BookOpen },
+      { path: '/notifications', label: 'Thông báo', icon: Bell },
+    ],
+  },
 ];
 
 export function Sidebar({ isOpen, onClose }) {
   const { role, hasAnyGrant } = useAuth();
   const { pathname } = useLocation();
+  const [collapsed, setCollapsed] = useState({});
 
-  const filteredNavItems = NAV_ITEMS.filter((item) => {
+  const isItemVisible = (item) => {
     if (item.grant) return hasAnyGrant || Boolean(item.roles?.includes(role));
     return !item.roles || item.roles.includes(role);
-  });
+  };
+
+  const toggleGroup = (id) => {
+    setCollapsed((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
 
   return (
     <>
@@ -103,33 +147,61 @@ export function Sidebar({ isOpen, onClose }) {
         </div>
 
         {/* Navigation */}
-        <nav className="flex-1 space-y-1 overflow-y-auto px-4 py-6">
-          <div className="px-3 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            Menu chính
-          </div>
-
-          {filteredNavItems.map((item) => {
-            const Icon = item.icon;
+        <nav className="flex-1 space-y-3 overflow-y-auto px-3 py-4" aria-label="Điều hướng chính">
+          {NAV_GROUPS.map((group) => {
+            const visibleItems = group.items.filter(isItemVisible);
+            if (!visibleItems.length) return null;
+            const isCollapsed = Boolean(collapsed[group.id]);
 
             return (
-              <NavLink
-                key={item.path}
-                to={item.path}
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-all ${
-                    isActive && !(item.path === '/payroll' && pathname.startsWith('/payroll/settings'))
-                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20'
-                      : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-                  }`
-                }
-              >
-                <Icon className="mr-3 h-4 w-4 shrink-0" />
+              <div key={group.id} className="space-y-1">
+                {group.label && (
+                  group.collapsible ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(group.id)}
+                      aria-expanded={!isCollapsed}
+                      className="flex w-full items-center justify-between px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600 transition-colors"
+                    >
+                      <span>{group.label}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-150 ${isCollapsed ? '-rotate-90' : ''}`}
+                        aria-hidden="true"
+                      />
+                    </button>
+                  ) : (
+                    <div className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                      {group.label}
+                    </div>
+                  )
+                )}
 
-                <span className="whitespace-nowrap">
-                  {item.label}
-                </span>
-              </NavLink>
+                {!isCollapsed && (
+                  <ul className="space-y-0.5">
+                    {visibleItems.map((item) => {
+                      const Icon = item.icon;
+                      return (
+                        <li key={item.path}>
+                          <NavLink
+                            to={item.path}
+                            onClick={onClose}
+                            className={({ isActive }) =>
+                              `flex items-center rounded-xl px-3 py-2 text-[13px] font-semibold transition-all ${
+                                isActive && !(item.path === '/payroll' && pathname.startsWith('/payroll/settings'))
+                                  ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20'
+                                  : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
+                              }`
+                            }
+                          >
+                            <Icon className="mr-2.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{item.label}</span>
+                          </NavLink>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
             );
           })}
         </nav>
