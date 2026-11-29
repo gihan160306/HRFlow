@@ -16,6 +16,20 @@ async function waitEmail(request: APIRequestContext, recipient: string, subjectP
 }
 
 test.describe('Email service (outbox + Mailpit)', () => {
+  // CSDL demo mới dựng xếp sẵn ~290 email "Phiếu lương mới" vào hàng đợi (job gửi 50 thư / 10 giây, bắt đầu sau 20 giây).
+  // Chờ hàng đợi gửi hết trước, nếu không email của ca kiểm thử bị xếp sau và quá thời gian chờ (lỗi CI run #66).
+  test.beforeAll(async ({ request }) => {
+    test.setTimeout(240_000);
+    const hr = await login(request, USERS.hr);
+    const end = Date.now() + 210_000;
+    while (Date.now() < end) {
+      const r = await call(request, 'GET', '/email-logs?status=PENDING&size=1', hr);
+      if (r.status === 200 && r.body.totalElements === 0) return;
+      await new Promise((res) => setTimeout(res, 5000));
+    }
+    throw new Error('Hàng đợi email chưa gửi hết sau 210 giây');
+  });
+
   test('EM-01..09: nhật ký email — quyền, lọc, trần size, không trả nội dung thư', async ({ request }) => {
     expect((await call(request, 'GET', '/email-logs', await login(request, USERS.hr))).status).toBe(200);
     expect((await call(request, 'GET', '/email-logs', await login(request, USERS.admin))).status).toBe(200);
@@ -29,6 +43,7 @@ test.describe('Email service (outbox + Mailpit)', () => {
   });
 
   test('EM-11..14: gửi đơn nghỉ -> Lead nhận email; duyệt/từ chối -> nhân viên nhận email', async ({ request }) => {
+    test.setTimeout(150_000); // ba lần chờ email, mỗi lần tối đa 45 giây
     const t = await login(request, 'nv044@hnqmedia.example');
     const lead = await login(request, USERS.lead);
     const l = await call(request, 'POST', '/leave-requests?submit=true', t, { leaveTypeId: 3, unit: 'FULL_DAY', startDate: '2027-01-11', endDate: '2027-01-11', reason: 'email' });
