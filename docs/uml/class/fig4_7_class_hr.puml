@@ -31,7 +31,9 @@ class Contract {
   +contractType: String
   +startDate: LocalDate
   +endDate: LocalDate
-  +status: String
+  +status: DRAFT | ACTIVE | EXPIRED | TERMINATED
+  +previousContractId: Long
+  +terminationDate: LocalDate
   +terminationReason: String
 }
 class SalaryRecord {
@@ -58,7 +60,9 @@ class InsuranceProfile {
 class Dependent {
   +fullName: String
   +relationship: String
-  +registeredFrom: LocalDate
+  +validFrom: LocalDate
+  +validTo: LocalDate
+  +verified: boolean
 }
 class UserAccount {
   +email: String
@@ -68,9 +72,11 @@ class UserAccount {
   +tokenVersion: int
 }
 class PayrollGrant {
-  +grant: String
-  +scope: String
-  +effectiveFrom: LocalDate
+  +permission: VIEW | PREPARE | APPROVE | LOCK
+  +periodId: Long – null = mọi kỳ
+  +validFrom: Instant
+  +validTo: Instant
+  +revokedAt: Instant
 }
 class EmployeeService <<service>> {
   +create(cmd)

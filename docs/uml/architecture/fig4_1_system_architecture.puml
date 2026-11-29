@@ -4,14 +4,15 @@ top to bottom direction
 rectangle "Trình duyệt – React 18 SPA\nroute bảo vệ theo role/grant" as SPA
 rectangle "Nginx\nphục vụ bản build, chuyển tiếp /api" as NG
 rectangle "Tầng nghiệp vụ – Spring Boot (/api/v1)" as BE {
-  component "JwtAuthenticationFilter + SecurityConfig" as F
+  component "JwtAuthenticationFilter + SecurityConfig\nLoginRateLimiter (giới hạn sai theo IP)" as F
   component "Controller\n(auth, hr, attendance, leave, overtime, income, payroll)" as C
   component "Service\n(Auth, Attendance, Leave, Overtime, Payroll, Payslip)" as S
   component "PayrollEngine / AttendanceCalc\n(thuần tính toán, BigDecimal)" as ENG
-  component "Common: PeriodGuard, Approvals,\nAudit, Notification" as CM
-  component "Job nền @Scheduled (30 giây)\nsinh phiếu lương PDF" as JOB
+  component "Common: PeriodGuard, Approvals,\nAudit, Notification, EmailService,\nFieldCrypto (AES-256-GCM CCCD/STK)" as CM
+  component "Job nền @Scheduled:\nphiếu lương PDF (30 giây),\ngửi email (10 giây),\nbảo trì hằng ngày 00:05" as JOB
 }
-database "PostgreSQL 16\n52 bảng + trigger (Flyway V1–V21)" as DB
+database "PostgreSQL 16\n53 bảng + trigger (Flyway V1–V28)" as DB
+rectangle "SMTP\n(Mailpit khi demo)" as MAIL
 SPA --> NG : HTTP
 NG --> F : /api
 F --> C
@@ -20,4 +21,5 @@ S --> ENG
 S --> CM
 S --> DB : JdbcTemplate
 JOB --> S
+JOB --> MAIL : email_log → SMTP
 @enduml

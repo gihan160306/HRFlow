@@ -1,7 +1,11 @@
 @startuml fig4_11_seq_qr_checkin
 !include _style.puml
 skinparam maxMessageSize 140
-skinparam ParticipantPadding 8
+<style>
+participant {
+  Padding 8
+}
+</style>
 skinparam responseMessageBelowArrow true
 autonumber
 actor "Employee" as E
@@ -14,7 +18,7 @@ database PostgreSQL as DB
 == Bước 1: nhân viên hiển thị QR cá nhân động ==
 E -> PH : đăng nhập, bấm "Chấm công"
 PH -> C : GET /attendance/my-qr
-C -> S : issueMyQr()
+C -> S : issue()
 S -> S : employeeId lấy từ token\n(không tin client)
 S -> DB : hủy mã cũ còn hiệu lực;\nINSERT employee_qr_token\n(nonce, expires_at = now + 15s)
 S --> PH : qrPayload "HRFLOW-EMP:<nonce>", hạn 15s

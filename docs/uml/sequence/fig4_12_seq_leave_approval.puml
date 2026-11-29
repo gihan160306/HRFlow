@@ -1,7 +1,11 @@
 @startuml fig4_12_seq_leave_approval
 !include _style.puml
 skinparam maxMessageSize 140
-skinparam ParticipantPadding 8
+<style>
+participant {
+  Padding 8
+}
+</style>
 skinparam responseMessageBelowArrow true
 autonumber
 actor Employee as E
@@ -10,6 +14,7 @@ participant LeaveController as C
 participant LeaveService as S
 participant Approvals as A
 participant NotificationService as N
+participant EmailService as EM
 database PostgreSQL as DB
 E -> C : POST /leave-requests (loại nghỉ, thời gian, lý do)
 C -> S : create(body, submit=true)
@@ -20,6 +25,7 @@ S -> A : routeOf(requesterId, date)
 A --> S : người duyệt chính / dự phòng
 S -> DB : status = PENDING, ghi approval_log
 S -> N : thông báo cho người duyệt
+N -> EM : enqueue email (email_log)\nnếu người nhận bật email
 M -> C : GET /leave-requests/inbox
 C -> S : inbox()
 S --> M : danh sách đơn chờ duyệt
@@ -32,6 +38,7 @@ else được phép
   S -> DB : cập nhật status APPROVED / REJECTED
   S -> DB : trừ quỹ phép (leave_balance_txn), ghi approval_log
   S -> N : thông báo kết quả cho nhân viên
+  N -> EM : enqueue email kết quả
   S --> M : 200
 end
 @enduml

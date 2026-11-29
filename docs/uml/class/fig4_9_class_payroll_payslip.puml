@@ -16,8 +16,9 @@ class TimesheetSnapshot {
 class PayrollLine {
   +status: OK | NEEDS_REVIEW
   +gross: BigDecimal
+  +insuranceTotal: BigDecimal
   +pit: BigDecimal
-  +net: BigDecimal
+  +netEntitlement: BigDecimal
   +payable: BigDecimal
 }
 class PayrollLineItem {

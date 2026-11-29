@@ -1,6 +1,6 @@
 # Sơ đồ UML của báo cáo HRFlow
 
-Mã PlantUML của các hình trong báo cáo cuối kỳ (`docs/BaoCao_CuoiKi_CNPM_HRFlow.docx`). Tên file `figX_Y_*` tương ứng **Hình X.Y** trong báo cáo. Ảnh PNG sinh ra nằm ở `png/`.
+Mã PlantUML của các hình trong báo cáo cuối kỳ (`docs/BaoCao_CuoiKi_CNPM_HRFlow_v2.docx`). Tên file `figX_Y_*` tương ứng **Hình X.Y** trong báo cáo. Ảnh PNG sinh ra nằm ở `png/`.
 
 | Hình | File | Nội dung |
 |---|---|---|
@@ -15,7 +15,9 @@ Mã PlantUML của các hình trong báo cáo cuối kỳ (`docs/BaoCao_CuoiKi_C
 | 4.17–4.19 | `state/fig4_*.puml` | Trạng thái: kỳ lương, đơn nghỉ/OT, hợp đồng |
 | 4.20 | `architecture/fig4_20_navigation.puml` | Điều hướng màn hình theo role |
 
-Các file cũ (`usecase/uc*.puml`, `class/class_*.puml`, `state/state_*.puml`) là sơ đồ chi tiết theo phân hệ, vẫn giữ nguyên.
+Các hình `fig*` đã đối chiếu với code và CSDL sau `V28` (30/11/2026): tên lớp, phương thức, API, bảng/cột và trạng thái đều có thật trong dự án.
+
+Các file cũ (`usecase/uc*.puml`, `class/class_*.puml`, `state/state_*.puml`) là **mô hình phân tích ban đầu** theo phân hệ (tên tiếng Việt, khái niệm như "Tài khoản ESS", "Bảng công"), không dùng trong báo cáo và **không bám tên lớp/bảng trong code**. Khi cần sơ đồ đúng với hệ thống hiện tại, dùng các hình `fig*`. `usecase/uc02_onboarding.puml` đang rỗng.
 
 ## Cách vẽ lại
 
