@@ -21,7 +21,8 @@ export const payrollApi = {
   createAdjustment: (data) => httpClient.post('/payroll/adjustments', data),
   approveAdjustment: (id, note) => httpClient.post(`/payroll/adjustments/${id}/approve`, { note }),
   rejectAdjustment: (id, note) => httpClient.post(`/payroll/adjustments/${id}/reject`, { note }),
-  exportCsv: (id) => httpClient.download(`/payroll/periods/${id}/export`, undefined, `bang-luong-${id}.csv`),
+  // Tải bảng lương chi tiết dạng Excel (.xlsx)
+  exportExcel: (id, fileName) => httpClient.download(`/payroll/periods/${id}/export`, undefined, fileName || `bang-luong-${id}.xlsx`),
   createTaxBracketVersion: (data) => httpClient.post('/tax-brackets', data),
   updateTaxBracketVersion: (data) => httpClient.put('/tax-brackets', data),
 };

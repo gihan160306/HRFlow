@@ -57,7 +57,7 @@ export function LeaveApprovalPage() {
                     </td>
                     <td className="px-4 py-3.5">
                       <p className="font-semibold text-slate-800">
-                        {r.leaveTypeName}{r.kind === 'CANCEL' && <span className="ml-2 text-xs text-amber-700">(yêu cầu hủy đơn #{r.parentRequestId})</span>}
+                        {r.leaveTypeName}{r.kind === 'CANCEL_REQUEST' && <span className="ml-2 text-xs text-amber-700">(yêu cầu hủy đơn #{r.parentRequestId})</span>}
                       </p>
                       {r.reason && <p className="text-xs text-slate-500 italic">“{r.reason}”</p>}
                       {r.evidence && <p className="text-xs text-slate-400">Minh chứng: {r.evidence}</p>}

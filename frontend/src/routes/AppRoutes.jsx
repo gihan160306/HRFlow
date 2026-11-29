@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
+import Loading from '../components/common/Loading';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import ProtectedRoute from './ProtectedRoute';
 import RoleRoute from './RoleRoute';
@@ -7,33 +8,34 @@ import AuthLayout from '../layouts/AuthLayout';
 
 import CoverPage from '../features/home/CoverPage';
 import LoginPage from '../features/auth/LoginPage';
-import ChangePasswordPage from '../features/auth/ChangePasswordPage';
+const ChangePasswordPage = lazy(() => import('../features/auth/ChangePasswordPage'));
 import DashboardPage from '../features/dashboard/DashboardPage';
-import EmployeeListPage from '../features/employees/EmployeeListPage';
-import EmployeeDetailPage from '../features/employees/EmployeeDetailPage';
-import EmployeeFormPage from '../features/employees/EmployeeFormPage';
-import DepartmentListPage from '../features/departments/DepartmentListPage';
-import ContractListPage from '../features/contracts/ContractListPage';
-import AttendancePage from '../features/attendance/AttendancePage';
-import KioskPage from '../features/kiosk/KioskPage';
-import LeaveRequestPage from '../features/leave/LeaveRequestPage';
-import LeaveApprovalPage from '../features/leave/LeaveApprovalPage';
-import OvertimeSchedulePage from '../features/overtime/OvertimeSchedulePage';
-import OvertimeRegistrationPage from '../features/overtime/OvertimeRegistrationPage';
-import OvertimeApprovalPage from '../features/overtime/OvertimeApprovalPage';
-import PayrollListPage from '../features/payroll/PayrollListPage';
-import PayrollDetailPage from '../features/payroll/PayrollDetailPage';
-import PayslipPage from '../features/payslip/PayslipPage';
+const EmployeeListPage = lazy(() => import('../features/employees/EmployeeListPage'));
+const EmployeeDetailPage = lazy(() => import('../features/employees/EmployeeDetailPage'));
+const EmployeeFormPage = lazy(() => import('../features/employees/EmployeeFormPage'));
+const DepartmentListPage = lazy(() => import('../features/departments/DepartmentListPage'));
+const ContractListPage = lazy(() => import('../features/contracts/ContractListPage'));
+const AttendancePage = lazy(() => import('../features/attendance/AttendancePage'));
+const KioskPage = lazy(() => import('../features/kiosk/KioskPage'));
+const LeaveRequestPage = lazy(() => import('../features/leave/LeaveRequestPage'));
+const LeaveApprovalPage = lazy(() => import('../features/leave/LeaveApprovalPage'));
+const LeaveBalancesPage = lazy(() => import('../features/leave/LeaveBalancesPage'));
+const OvertimeSchedulePage = lazy(() => import('../features/overtime/OvertimeSchedulePage'));
+const OvertimeRegistrationPage = lazy(() => import('../features/overtime/OvertimeRegistrationPage'));
+const OvertimeApprovalPage = lazy(() => import('../features/overtime/OvertimeApprovalPage'));
+const PayrollListPage = lazy(() => import('../features/payroll/PayrollListPage'));
+const PayrollDetailPage = lazy(() => import('../features/payroll/PayrollDetailPage'));
+const PayslipPage = lazy(() => import('../features/payslip/PayslipPage'));
 
-import AccountsPage from '../features/admin/AccountsPage';
-import ApprovalRoutesPage from '../features/admin/ApprovalRoutesPage';
-import AuditLogPage from '../features/admin/AuditLogPage';
-import OvertimeActualPage from '../features/overtime/OvertimeActualPage';
-import IncomePage from '../features/income/IncomePage';
-import PayrollSettingsPage from '../features/payroll/PayrollSettingsPage';
-import ReportsPage from '../features/reports/ReportsPage';
-import NotificationsPage from '../features/notifications/NotificationsPage';
-import CatalogPage from '../features/catalog/CatalogPage';
+const AccountsPage = lazy(() => import('../features/admin/AccountsPage'));
+const ApprovalRoutesPage = lazy(() => import('../features/admin/ApprovalRoutesPage'));
+const AuditLogPage = lazy(() => import('../features/admin/AuditLogPage'));
+const OvertimeActualPage = lazy(() => import('../features/overtime/OvertimeActualPage'));
+const IncomePage = lazy(() => import('../features/income/IncomePage'));
+const PayrollSettingsPage = lazy(() => import('../features/payroll/PayrollSettingsPage'));
+const ReportsPage = lazy(() => import('../features/reports/ReportsPage'));
+const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage'));
+const CatalogPage = lazy(() => import('../features/catalog/CatalogPage'));
 
 import { ROLES } from '../utils/constants';
 
@@ -44,6 +46,7 @@ const guard = (element, props) => <RoleRoute {...props}>{element}</RoleRoute>;
 
 export function AppRoutes() {
   return (
+    <Suspense fallback={<Loading fullPage message="Đang tải trang..." />}>
     <Routes>
       {/* Trang bìa công ty (công khai): đã đăng nhập thì tự vào dashboard */}
       <Route path="/" element={<CoverPage />} />
@@ -75,6 +78,7 @@ export function AppRoutes() {
           <Route path="/attendance" element={guard(<AttendancePage />, { allowedRoles: [HR, MANAGER, EMPLOYEE], requireEmployee: true })} />
 
           <Route path="/leave" element={guard(<LeaveRequestPage />, { allowedRoles: [HR, MANAGER, EMPLOYEE], requireEmployee: true })} />
+          <Route path="/leave/balances" element={guard(<LeaveBalancesPage />, { allowedRoles: [HR] })} />
           <Route path="/leave/approval" element={guard(<LeaveApprovalPage />, { allowedRoles: [HR, MANAGER], requireEmployee: true })} />
 
           <Route path="/overtime" element={guard(<OvertimeSchedulePage />, { allowedRoles: [HR, MANAGER, EMPLOYEE], requireEmployee: true })} />
@@ -104,6 +108,7 @@ export function AppRoutes() {
         </Route>
       </Route>
     </Routes>
+    </Suspense>
   );
 }
 

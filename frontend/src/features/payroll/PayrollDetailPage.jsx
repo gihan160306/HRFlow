@@ -131,7 +131,7 @@ export function PayrollDetailPage() {
           {p.status === 'LOCKED' && <StatusBadge status={p.paymentStatus} />}
         </div>
         {hasGrant('VIEW') && p.lineCount > 0 && (
-          <Button variant="outline" icon={Download} onClick={() => run('export', () => payrollApi.exportCsv(id))}>Xuất CSV</Button>
+          <Button variant="outline" icon={Download} onClick={() => run('export', () => payrollApi.exportExcel(id, `bang-luong-${p.year}-${String(p.month).padStart(2, "0")}.xlsx`))}>Xuất Excel</Button>
         )}
       </div>
 

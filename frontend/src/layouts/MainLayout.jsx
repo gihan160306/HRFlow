@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { Suspense, useState } from 'react';
+import Loading from '../components/common/Loading';
 import { Outlet } from 'react-router-dom';
 import Header from './Header';
 import Sidebar from './Sidebar';
@@ -15,7 +16,9 @@ export function MainLayout() {
 
         <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
-            <Outlet />
+            <Suspense fallback={<Loading message="Đang tải trang..." />}>
+              <Outlet />
+            </Suspense>
           </div>
         </main>
       </div>

@@ -717,7 +717,7 @@ export function ReportsPage() {
                 className="h-[42px] bg-white shrink-0 whitespace-nowrap"
                 onClick={() => runExport('headcount', () => reportApi.exportHeadcount(headcountParams))}
               >
-                Xuất CSV
+                Xuất Excel
               </Button>
             </div>
           </div>
@@ -765,7 +765,7 @@ export function ReportsPage() {
                 className="h-[42px] bg-white shrink-0 whitespace-nowrap"
                 onClick={() => runExport('ot', () => reportApi.exportOtHours(year))}
               >
-                Xuất CSV
+                Xuất Excel
               </Button>
             </div>
           </div>
@@ -848,7 +848,7 @@ export function ReportsPage() {
                 className="h-[42px] bg-white shrink-0 whitespace-nowrap"
                 onClick={() => runExport('fund', () => reportApi.exportPayrollFund(fundParams))}
               >
-                Xuất CSV
+                Xuất Excel
               </Button>
             </div>
           </div>

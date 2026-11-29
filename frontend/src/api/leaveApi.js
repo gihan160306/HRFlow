@@ -43,6 +43,10 @@ export const leaveApi = {
       backupReason: reason
     }),
 
+  balances: (params) => httpClient.get('/leave-balances', params),
+
+  adjustBalance: (data) => httpClient.post('/leave-balances/adjust', data),
+
   myBalance: (year) =>
     httpClient.get('/leave-balances/me', { year }),
 };

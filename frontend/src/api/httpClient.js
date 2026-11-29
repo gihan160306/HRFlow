@@ -5,6 +5,46 @@ const BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/$/,
 
 let unauthorizedHandler = null;
 
+/** Tên trường hiển thị tiếng Việt cho lỗi kiểm tra dữ liệu từ backend. */
+const FIELD_LABELS = {
+  email: 'Email',
+  password: 'Mật khẩu',
+  currentPassword: 'Mật khẩu hiện tại',
+  newPassword: 'Mật khẩu mới',
+  code: 'Mã',
+  name: 'Tên',
+  fullName: 'Họ tên',
+  workEmail: 'Email công việc',
+  personalEmail: 'Email cá nhân',
+  hireDate: 'Ngày vào làm',
+  employeeType: 'Loại nhân sự',
+  departmentId: 'Phòng ban',
+  jobTitleId: 'Chức danh',
+  reason: 'Lý do',
+  note: 'Ghi chú',
+  decisionRef: 'Số quyết định',
+  effectiveFrom: 'Ngày hiệu lực',
+  startDate: 'Ngày bắt đầu',
+  endDate: 'Ngày kết thúc',
+  baseSalary: 'Lương cơ bản',
+  amount: 'Số tiền',
+  contractNo: 'Số hợp đồng',
+  contractType: 'Loại hợp đồng',
+  terminationDate: 'Ngày nghỉ việc',
+  evidence: 'Minh chứng',
+  sourceRef: 'Mã nguồn',
+  paymentRef: 'Số chứng từ',
+  title: 'Tiêu đề',
+  workDate: 'Ngày làm',
+  startTime: 'Giờ bắt đầu',
+  endTime: 'Giờ kết thúc',
+  leaveTypeId: 'Loại nghỉ',
+  unit: 'Đơn vị nghỉ',
+  employeeId: 'Nhân viên',
+  role: 'Vai trò',
+  permission: 'Quyền',
+};
+
 /** AuthContext đăng ký hàm này để xóa phiên khi backend trả 401. */
 export function setUnauthorizedHandler(fn) {
   unauthorizedHandler = fn;
@@ -59,7 +99,7 @@ class HttpClient {
       }
       // Rút gọn danh sách lỗi chi tiết (vd. chốt công có thể trả hàng trăm dòng).
       const MAX_DETAILS = 5;
-      const shown = (data?.details || []).slice(0, MAX_DETAILS).map((d) => `${d.field}: ${d.message}`);
+      const shown = (data?.details || []).slice(0, MAX_DETAILS).map((d) => `${FIELD_LABELS[d.field] || d.field}: ${d.message}`);
       const extra = (data?.details?.length || 0) - shown.length;
       const fieldMsg = shown.length ? ` (${shown.join('; ')}${extra > 0 ? `; …và ${extra} mục khác` : ''})` : '';
       throw new ApiError(

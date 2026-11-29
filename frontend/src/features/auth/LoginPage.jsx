@@ -23,6 +23,14 @@ export function LoginPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    if (!email.trim() || !password) {
+      setError('Vui lòng nhập đầy đủ email và mật khẩu.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Email không đúng định dạng (ví dụ: ten@congty.vn).');
+      return;
+    }
     setIsLoading(true);
     try {
       const u = await login(email.trim(), password);
@@ -41,7 +49,7 @@ export function LoginPage() {
 
       {error && <ErrorMessage title="Không đăng nhập được" message={error} className="mb-4" />}
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
         <InputField
           label="Địa chỉ Email"
           type="email"

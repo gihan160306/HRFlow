@@ -96,7 +96,7 @@ export function LeaveRequestPage() {
                   <tr key={r.id} className="hover:bg-slate-50/80">
                     <td className="px-4 py-3.5">
                       <span className="font-bold text-slate-900">{r.leaveTypeName}</span>
-                      {r.kind === 'CANCEL' && <span className="block text-xs text-amber-700">Yêu cầu hủy đơn #{r.parentRequestId}</span>}
+                      {r.kind === 'CANCEL_REQUEST' && <span className="block text-xs text-amber-700">Yêu cầu hủy đơn #{r.parentRequestId}</span>}
                       {r.reason && <span className="block text-xs text-slate-500 italic">{r.reason}</span>}
                     </td>
                     <td className="px-4 py-3.5 text-xs">{formatDate(r.startDate)}{r.endDate !== r.startDate && ` – ${formatDate(r.endDate)}`}</td>
