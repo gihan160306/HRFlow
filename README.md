@@ -110,9 +110,14 @@ Báo cáo kiểm thử gần nhất: [docs/test_report_final_2026-11-29.md](docs
 
 CI (GitHub Actions, `.github/workflows/ci.yml`) tự chạy 4 job khi push/mở Pull Request vào `main`/`dev`: build + unit test backend, build + audit frontend, Playwright (API + UI) kèm kiểm tra độ phủ ≥ 60%, và build Docker image; không merge nếu CI đỏ.
 
+## Quy trình làm việc
+
+Nhóm làm theo **Scrum** với **3 sprint** (S1 07/09–04/10, S2 05/10–01/11, S3 02/11–02/12/2026), theo dõi công việc trên **bảng Kanban**. Product Backlog, kế hoạch sprint, Kanban, Q&A log, nhật ký đóng góp cá nhân (PCL) và nhật ký sử dụng AI nằm trong [`docs/quan_ly_du_an/`](docs/quan_ly_du_an/README.md).
+
 ## Quy trình Git
 
 - `main`: nhánh ổn định, chỉ cập nhật qua Pull Request.
+- `dev`: nhánh phát triển chung. Từ 17/11/2026 nhóm làm trực tiếp trên `dev` theo khu vực code của từng người (xem `docs/quan_ly_du_an/qa_log.md` Q-17); không `push --force`.
 - Nhánh làm việc: `feature/<mã-FR>-<mô-tả>`, `fix/<mô-tả>`, `docs/<mô-tả>`.
 - Mỗi PR cần ít nhất 1 reviewer duyệt và CI xanh trước khi merge.
 - Commit theo Conventional Commits: `feat(payroll): ...`, `fix(auth): ...`, `docs: ...`.
@@ -134,7 +139,7 @@ CI (GitHub Actions, `.github/workflows/ci.yml`) tự chạy 4 job khi push/mở 
 | [docs/uml/](docs/uml/) và [docs/architecture/](docs/architecture/) | Sơ đồ UML (use case, class, ERD, sequence, activity, state) và luồng nghiệp vụ |
 | [docs/test_report_final_2026-11-29.md](docs/test_report_final_2026-11-29.md) | Báo cáo kiểm thử cuối (bằng chứng ảnh trong `docs/evidence/`) |
 | [docs/bao_cao_tong_ket_HRFlow.md](docs/bao_cao_tong_ket_HRFlow.md) | Báo cáo tổng kết sản phẩm |
-| [docs/phan_cong_hoan_thien.md](docs/phan_cong_hoan_thien.md) | Phân công kiểm tra và hoàn thiện |
+| [docs/quan_ly_du_an/](docs/quan_ly_du_an/README.md) | Quản lý dự án: Product Backlog (Gherkin), 3 sprint, Kanban, Q&A log, PCL, AI Audit Log |
 | [HuongDanCaiDat.md](HuongDanCaiDat.md) | Hướng dẫn cài đặt và chạy trên máy thành viên |
 
 ## Cấu trúc thư mục
@@ -156,8 +161,10 @@ Enterprise-HR-Payroll/
 
 | MSSV | Họ tên | Phụ trách |
 |---|---|---|
-| 52400074 | Hồ Thị Gia Hân | `TODO` |
-| 52400266 | Đặng Minh Hiếu | Phần lương (payroll, thu nhập khác, phiếu lương) |
-| 52400267 | Trần Thị Lệ Hoa | Cơ sở dữ liệu (migration, dữ liệu mẫu) |
-| 52400292 | Nguyễn Hoàng Phương Ngân | Giao diện (frontend) |
-| 52200021 | Hồ Vinh Quan | Kiểm thử (unit, hồi quy, CI) |
+| 52400074 | Hồ Thị Gia Hân | Trưởng nhóm, Product Owner/Scrum Master; kiến trúc, backend, CSDL, tích hợp, kiểm thử tự động và CI (nhận lại từ giữa tháng 11) |
+| 52400266 | Đặng Minh Hiếu | Phần lương (engine tính lương, khóa kỳ), OT, tái kiểm thử chấm công/nghỉ phép/OT |
+| 52400267 | Trần Thị Lệ Hoa | Nghiệp vụ công ty, cơ sở dữ liệu (ERD, dữ liệu mẫu), tham số lương, thuế, báo cáo |
+| 52400292 | Nguyễn Hoàng Phương Ngân | Giao diện (frontend), ma trận phân quyền, validate dữ liệu |
+| 52200021 | Hồ Vinh Quan | Kiểm thử; rời nhóm khoảng giữa tháng 11/2026, phần việc chuyển cho Gia Hân và Minh Hiếu |
+
+Chi tiết đóng góp từng người kèm mã commit: [docs/quan_ly_du_an/pcl_personal_contribution_log.md](docs/quan_ly_du_an/pcl_personal_contribution_log.md).
