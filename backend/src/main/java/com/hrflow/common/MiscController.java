@@ -122,7 +122,8 @@ public class MiscController {
     @GetMapping("/api/v1/notifications/preferences")
     public Map<String, Object> preferences() {
         List<Boolean> v = jdbc.queryForList("SELECT email_enabled FROM notification_preference WHERE account_id = ?", Boolean.class, Principals.current().userId());
-        return Map.of("emailEnabled", !v.isEmpty() && v.get(0));
+        // Chưa từng chọn thì mặc định bật nhận email
+        return Map.of("emailEnabled", v.isEmpty() || v.get(0));
     }
 
     @PutMapping("/api/v1/notifications/preferences")
@@ -133,6 +134,27 @@ public class MiscController {
                 ON CONFLICT (account_id) DO UPDATE SET email_enabled = EXCLUDED.email_enabled
                 """, Principals.current().userId(), on);
         return Map.of("emailEnabled", on);
+    }
+
+    // ---------------- email đã gửi ----------------
+
+    @GetMapping("/api/v1/email-logs")
+    public PageResponse<Map<String, Object>> emailLogs(@RequestParam(required = false) String status, @RequestParam(defaultValue = "0") int page,
+                                                       @RequestParam(defaultValue = "20") int size) {
+        Principals.requireRole("ADMIN", "HR");
+        if (status != null && !status.isBlank() && !Set.of("PENDING", "SENT", "FAILED").contains(status)) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Trạng thái email không hợp lệ");
+        }
+        boolean filter = status != null && !status.isBlank();
+        int sz = Math.min(Math.max(size, 1), 100);
+        Long total = filter ? jdbc.queryForObject("SELECT COUNT(*) FROM email_log WHERE status = ?", Long.class, status)
+                : jdbc.queryForObject("SELECT COUNT(*) FROM email_log", Long.class);
+        // Chỉ trả metadata (không trả nội dung thư) để Admin không đọc được nội dung nghiệp vụ
+        String sql = "SELECT id, recipient, subject, status, attempts, last_error, created_at, sent_at FROM email_log"
+                + (filter ? " WHERE status = ?" : "") + " ORDER BY id DESC LIMIT ? OFFSET ?";
+        List<Map<String, Object>> rows = filter ? Sql.list(jdbc, sql, status, sz, (long) Math.max(page, 0) * sz)
+                : Sql.list(jdbc, sql, sz, (long) Math.max(page, 0) * sz);
+        return PageResponse.of(rows, Math.max(page, 0), sz, total == null ? 0 : total);
     }
 
     // ---------------- audit log ----------------

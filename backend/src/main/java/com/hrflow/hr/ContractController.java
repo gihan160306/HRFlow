@@ -65,12 +65,15 @@ public class ContractController {
     private final AuditService audit;
     private final PeriodGuard guard;
     private final EmployeeRecordsService records;
+    private final com.hrflow.security.FieldCrypto crypto;
 
-    public ContractController(JdbcTemplate jdbc, AuditService audit, PeriodGuard guard, EmployeeRecordsService records) {
+    public ContractController(JdbcTemplate jdbc, AuditService audit, PeriodGuard guard, EmployeeRecordsService records,
+                              com.hrflow.security.FieldCrypto crypto) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.guard = guard;
         this.records = records;
+        this.crypto = crypto;
     }
 
     /** Cập nhật trạng thái theo ngày (cũng chạy trong job nền hằng ngày DailyJobs). */
@@ -145,7 +148,7 @@ public class ContractController {
         LocalDate start = (LocalDate) c.get("startDate");
 
         Map<String, Object> doc = new java.util.LinkedHashMap<>(c);
-        doc.put("employee", Sql.one(jdbc, "Không tìm thấy nhân viên", """
+        Map<String, Object> emp = Sql.one(jdbc, "Không tìm thấy nhân viên", """
                 SELECT e.code, e.full_name, e.gender, e.date_of_birth, e.national_id, e.address, e.phone,
                        e.personal_email, e.work_email, e.employee_type, e.hire_date, e.work_location,
                        d.code AS department_code, d.name AS department_name, d.description AS department_description,
@@ -157,7 +160,9 @@ public class ContractController {
                 LEFT JOIN employee m ON m.id = e.manager_id
                 LEFT JOIN job_title mj ON mj.id = m.job_title_id
                 WHERE e.id = ?
-                """, employeeId));
+                """, employeeId);
+        emp.put("nationalId", crypto.decrypt((String) emp.get("nationalId")));
+        doc.put("employee", emp);
 
         List<Map<String, Object>> salary = Sql.list(jdbc, """
                 SELECT base_salary FROM salary_record WHERE employee_id = ?

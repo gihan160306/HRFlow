@@ -142,7 +142,7 @@ export function EmployeeFormPage() {
   const fe = fieldErrors;
 
   return (
-    <form onSubmit={submit} className="space-y-6 max-w-4xl">
+    <form onSubmit={submit} noValidate className="space-y-6 max-w-4xl">
       <div className="flex items-center gap-3">
         <Button variant="outline" size="sm" type="button" icon={ArrowLeft} onClick={() => navigate(-1)}>Quay lại</Button>
         <h1 className="text-2xl font-extrabold text-slate-900">{isEdit ? 'Chỉnh sửa hồ sơ nhân viên' : 'Tiếp nhận nhân viên mới'}</h1>

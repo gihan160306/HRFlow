@@ -44,11 +44,13 @@ public class EmployeeService {
     private final JdbcTemplate jdbc;
     private final AuditService audit;
     private final PeriodGuard guard;
+    private final com.hrflow.security.FieldCrypto crypto;
 
-    public EmployeeService(JdbcTemplate jdbc, AuditService audit, PeriodGuard guard) {
+    public EmployeeService(JdbcTemplate jdbc, AuditService audit, PeriodGuard guard, com.hrflow.security.FieldCrypto crypto) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.guard = guard;
+        this.crypto = crypto;
     }
 
     // ---------------- phạm vi dữ liệu ----------------
@@ -185,6 +187,9 @@ public class EmployeeService {
                     SELECT gender, personal_email, address, work_location, wage_region, termination_reason, version,
                            date_of_birth, national_id, bank_name, bank_account_no FROM employee WHERE id = ?
                     """, id);
+            // CCCD và số tài khoản được lưu mã hóa; giải mã khi trả cho người có quyền xem
+            d.put("nationalId", crypto.decrypt((String) d.get("nationalId")));
+            d.put("bankAccountNo", crypto.decrypt((String) d.get("bankAccountNo")));
             if ("BASIC".equals(visibility)) {
                 d.put("dateOfBirth", null);
                 d.put("nationalId", null);
@@ -263,8 +268,8 @@ public class EmployeeService {
                                      work_location, wage_region, department_id, job_title_id, manager_id)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ONBOARDING', ?, ?, ?, ?, ?, ?) RETURNING id
                 """, Long.class, c.code().trim(), c.fullName().trim(), c.gender(), c.dateOfBirth(), c.phone(),
-                c.personalEmail(), c.workEmail().trim().toLowerCase(), c.address(), blank(c.nationalId()), c.bankName(),
-                c.bankAccountNo(), c.employeeType(), c.hireDate(), c.workLocation(), c.wageRegion(), c.departmentId(),
+                c.personalEmail(), c.workEmail().trim().toLowerCase(), c.address(), crypto.encrypt(blank(c.nationalId())), c.bankName(),
+                crypto.encrypt(blank(c.bankAccountNo())), c.employeeType(), c.hireDate(), c.workLocation(), c.wageRegion(), c.departmentId(),
                 c.jobTitleId(), c.managerId());
         jdbc.update("""
                 INSERT INTO employee_assignment(employee_id, department_id, job_title_id, manager_id, effective_from,
@@ -312,7 +317,7 @@ public class EmployeeService {
                        version = version + 1
                 WHERE id = ? AND version = ?
                 """, c.fullName(), c.gender(), c.dateOfBirth(), c.phone(), c.personalEmail(), c.address(),
-                blank(c.nationalId()), c.bankName(), c.bankAccountNo(), c.employeeType(), c.workLocation(),
+                crypto.encrypt(blank(c.nationalId())), c.bankName(), crypto.encrypt(blank(c.bankAccountNo())), c.employeeType(), c.workLocation(),
                 c.wageRegion(), id, expected);
         if (n == 0) {
             throw BusinessException.conflict("VERSION_CONFLICT", "Hồ sơ đã được người khác cập nhật, hãy tải lại");

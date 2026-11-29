@@ -1,10 +1,13 @@
 # HRFlow – OpenAPI 3 (hop dong API chinh thuc)
-# Hop dong API dich, dong bo voi company_profile.md, permission_matrix.md, payroll_rules.md. Backend hien tai chua trien khai day du (xem database_design.md Muc 10). Cap nhat: 2026-11-21 (cham cong tai quay - DEC-10).
-openapi: 3.0.3
+# Nang cap len OpenAPI 3.1.0 (2026-11-29); dong bo voi backend (174 API).
+openapi: 3.1.0
 info:
   title: HRFlow API – HNQ Media
-  version: 3.5.0
+  version: 3.6.0
   description: 'Hợp đồng API chính thức của HRFlow (chấm công tại quầy bằng QR cá nhân + ảnh minh chứng, nghỉ phép, OT, tính lương tự động). Bản 3.4.0: bỏ trạng thái CONFLICT_HOLD; Admin không ghi tham số payroll. Bản 3.5.0 (SRS 3.4, DEC-10): bỏ POST /attendance/check-in, /check-out, /qr/verify và GET /attendance/qr (QR do HR cấp cho điểm chấm công, mã ngắn); thêm GET /attendance/my-qr (QR cá nhân của nhân viên) và nhóm Kiosk (/kiosk/me, /kiosk/scan, /kiosk/punch) chỉ dành cho tài khoản thiết bị KIOSK; thêm role KIOSK cho tài khoản thiết bị.
+
+
+    Bản 3.6.0 (OpenAPI 3.1.0): chuyển sang đặc tả 3.1; thêm `POST /leave-balances/adjust` (điều chỉnh quỹ phép theo nhân viên + năm, tự tạo quỹ cho nhân viên mới), `PATCH /allowance-types/{id}`, `GET /contracts/{id}/document`; các API xuất báo cáo/bảng lương trả file Excel `.xlsx` (tham số `format=csv` để lấy CSV rút gọn); mật khẩu tạm buộc đổi trước khi dùng API khác (403 `PASSWORD_CHANGE_REQUIRED`); đăng nhập sai quá nhiều từ một IP trả 429 `TOO_MANY_ATTEMPTS`; thêm mã lỗi `OT_OVERLAP`, `NEGATIVE_BALANCE`, `ALREADY_WORKED`, `SEGREGATION_OF_DUTIES`, `INDEFINITE_REQUIRED`, `PROBATION_TOO_LONG`, `CONTRACT_TOO_LONG`.
 
 
     **Quy ước chung** (xem docs/CONVENTIONS.md):
@@ -13,9 +16,7 @@ info:
 
     - Xác thực: `Authorization: Bearer <JWT>` (lấy từ `POST /auth/login`, hết hạn sau 60 phút; riêng tài khoản thiết bị KIOSK của máy chấm công tại quầy hết hạn sau tối đa 12 giờ và chỉ gọi được nhóm `/kiosk/**` – gọi API khác → 403, người dùng gọi `/kiosk/**` → 403).
 
-    - Lỗi thống nhất `ApiError {code, message, details[{field,message}], timestamp}` theo DEC-01: 401 chưa đăng nhập/token hỏng · 403 không có
-    role/grant hoặc tự duyệt · 404 không tồn tại hoặc ngoài phạm vi dữ liệu · 409 sai trạng thái/kỳ đã chốt/xung đột cập nhật · 422 dữ liệu không
-    hợp lệ.
+    - Lỗi thống nhất `ApiError {code, message, details[{field,message}], timestamp}` theo DEC-01: 401 chưa đăng nhập/token hỏng · 403 không có role/grant hoặc tự duyệt · 404 không tồn tại hoặc ngoài phạm vi dữ liệu · 409 sai trạng thái/kỳ đã chốt/xung đột cập nhật · 422 dữ liệu không hợp lệ.
 
     - Phân trang (nếu có): `?page=0&size=20` → `{content, page, size, totalElements, totalPages}`.
 
@@ -109,9 +110,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '429':
+          description: Đăng nhập sai quá nhiều lần từ một địa chỉ IP (TOO_MANY_ATTEMPTS)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
       summary: Đăng nhập bằng email + mật khẩu, nhận JWT
-      description: '**Quyền / quy tắc:** Công khai. Sai 5 lần liên tiếp → khóa tạm 15 phút (401 ACCOUNT_TEMP_LOCKED). Tài khoản DISABLED/hết hạn
-        → 401.'
+      description: '**Quyền / quy tắc:** Công khai. Sai 5 lần liên tiếp → khóa tạm 15 phút (401 ACCOUNT_TEMP_LOCKED). Tài khoản DISABLED/hết hạn → 401.'
       security: []
   /api/v1/auth/logout:
     post:
@@ -3583,7 +3589,7 @@ paths:
             image/jpeg:
               schema:
                 type: string
-                format: binary
+                contentMediaType: application/octet-stream
         '401':
           description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
           content:
@@ -6099,8 +6105,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
       summary: Phê duyệt kỳ lương
-      description: '**Quyền / quy tắc:** Grant APPROVE; không phải người tính/chốt; không duyệt kỳ có lương của chính mình (409); không còn dòng
-        NEEDS_REVIEW. Kỳ có dòng lương của Giám đốc mà chưa ghi nhận quyết định xử lý xung đột → 409 CONFLICT_OF_INTEREST.'
+      description: '**Quyền / quy tắc:** Grant APPROVE; không phải người tính/chốt; không duyệt kỳ có lương của chính mình (409); không còn dòng NEEDS_REVIEW. Kỳ có dòng lương của Giám đốc mà chưa ghi nhận quyết định xử lý xung đột → 409 CONFLICT_OF_INTEREST.'
   /api/v1/payroll/periods/{id}/audit:
     get:
       tags:
@@ -6300,14 +6305,28 @@ paths:
         schema:
           type: integer
           format: int64
+      - name: format
+        in: query
+        required: false
+        description: xlsx (mặc định) hoặc csv (rút gọn, có BOM UTF-8)
+        schema:
+          type: string
+          enum:
+          - xlsx
+          - csv
+          default: xlsx
       responses:
         '200':
-          description: OK
+          description: File Excel (.xlsx) hoặc CSV khi format=csv
           content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                contentEncoding: base64
+                contentMediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
             text/csv:
               schema:
                 type: string
-                format: byte
         '401':
           description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
           content:
@@ -6812,7 +6831,7 @@ paths:
             application/pdf:
               schema:
                 type: string
-                format: binary
+                contentMediaType: application/octet-stream
         '401':
           description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
           content:
@@ -7363,14 +7382,28 @@ paths:
           - ONBOARDING
           - ON_LEAVE
           - TERMINATED
+      - name: format
+        in: query
+        required: false
+        description: xlsx (mặc định) hoặc csv (rút gọn, có BOM UTF-8)
+        schema:
+          type: string
+          enum:
+          - xlsx
+          - csv
+          default: xlsx
       responses:
         '200':
-          description: OK
+          description: File Excel (.xlsx) hoặc CSV khi format=csv
           content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                contentEncoding: base64
+                contentMediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
             text/csv:
               schema:
                 type: string
-                format: byte
         '401':
           description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
           content:
@@ -7444,14 +7477,28 @@ paths:
         schema:
           type: integer
           format: int32
+      - name: format
+        in: query
+        required: false
+        description: xlsx (mặc định) hoặc csv (rút gọn, có BOM UTF-8)
+        schema:
+          type: string
+          enum:
+          - xlsx
+          - csv
+          default: xlsx
       responses:
         '200':
-          description: OK
+          description: File Excel (.xlsx) hoặc CSV khi format=csv
           content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                contentEncoding: base64
+                contentMediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
             text/csv:
               schema:
                 type: string
-                format: byte
         '401':
           description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
           content:
@@ -7557,14 +7604,28 @@ paths:
         schema:
           type: integer
           format: int64
+      - name: format
+        in: query
+        required: false
+        description: xlsx (mặc định) hoặc csv (rút gọn, có BOM UTF-8)
+        schema:
+          type: string
+          enum:
+          - xlsx
+          - csv
+          default: xlsx
       responses:
         '200':
-          description: OK
+          description: File Excel (.xlsx) hoặc CSV khi format=csv
           content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                contentEncoding: base64
+                contentMediaType: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
             text/csv:
               schema:
                 type: string
-                format: byte
         '401':
           description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
           content:
@@ -7584,6 +7645,150 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
       summary: Xuất báo cáo quỹ lương CSV (UTF-8 BOM) kèm audit
+  /api/v1/leave-balances/adjust:
+    post:
+      tags:
+      - Leave
+      operationId: adjustByEmployee_post_leave_balances_adjust
+      summary: HR điều chỉnh quỹ phép theo nhân viên và năm (tự tạo quỹ nếu chưa có)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BalanceAdjustByEmployeeRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceResponse'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tồn tại hoặc ngoài phạm vi dữ liệu của bạn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Sai trạng thái nghiệp vụ, kỳ đã chốt/khóa (PERIOD_FROZEN/PERIOD_LOCKED) hoặc xung đột cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu không hợp lệ – details liệt kê từng trường
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/allowance-types/{id}:
+    patch:
+      tags:
+      - Employees
+      operationId: classifyAllowanceType_patch_allowance_types_id
+      summary: HR phân loại thuế/bảo hiểm của loại phụ cấp (OPEN-04)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AllowanceClassifyRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllowanceTypeResponse'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tồn tại hoặc ngoài phạm vi dữ liệu của bạn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Sai trạng thái nghiệp vụ, kỳ đã chốt/khóa (PERIOD_FROZEN/PERIOD_LOCKED) hoặc xung đột cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu không hợp lệ – details liệt kê từng trường
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+  /api/v1/contracts/{id}/document:
+    get:
+      tags:
+      - Employees
+      operationId: document_get_contracts_id_document
+      summary: Dữ liệu dựng văn bản hợp đồng lao động (hợp đồng, nhân viên, lương, phụ cấp, người đại diện)
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tồn tại hoặc ngoài phạm vi dữ liệu của bạn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
 components:
   schemas:
     LeaveRequestBody:
@@ -10080,9 +10285,10 @@ components:
           minimum: 0
           maximum: 999999999999999
         upperBound:
-          type: integer
+          type:
+          - integer
+          - 'null'
           format: int64
-          nullable: true
           minimum: 1
           maximum: 999999999999999
         rate:
@@ -10739,6 +10945,50 @@ components:
         timestamp:
           type: string
           format: date-time
+    BalanceAdjustByEmployeeRequest:
+      type: object
+      required:
+      - employeeId
+      - year
+      - deltaDays
+      - reason
+      properties:
+        employeeId:
+          type: integer
+          format: int64
+        year:
+          type: integer
+          minimum: 2000
+        deltaDays:
+          type: number
+          description: Khác 0, tối đa ±60 ngày/lần; không được làm số dư âm (422 NEGATIVE_BALANCE)
+        reason:
+          type: string
+          minLength: 1
+    AllowanceClassifyRequest:
+      type: object
+      required:
+      - taxClass
+      - decisionRef
+      properties:
+        taxClass:
+          type: string
+          enum:
+          - TAXABLE
+          - NON_TAXABLE
+          - EXEMPT
+          - NEEDS_REVIEW
+        insuranceIncluded:
+          type:
+          - boolean
+          - 'null'
+        includedInOtBase:
+          type:
+          - boolean
+          - 'null'
+        decisionRef:
+          type: string
+          minLength: 1
   securitySchemes:
     bearerAuth:
       type: http
@@ -10765,3 +11015,4 @@ tags:
   description: Kỳ lương, tính lương, duyệt, khóa, phiếu lương, adjustment, tham số (FR-13..18, FR-23, FR-24, FR-27, FR-30)
 - name: Dashboard, Notifications, Audit
   description: Dashboard, báo cáo, thông báo, audit, tác vụ nền (FR-20..22, FR-25)
+jsonSchemaDialect: https://spec.openapis.org/oas/3.1/dialect/base
