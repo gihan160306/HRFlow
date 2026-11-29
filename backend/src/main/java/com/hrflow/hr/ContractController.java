@@ -64,15 +64,32 @@ public class ContractController {
     private final JdbcTemplate jdbc;
     private final AuditService audit;
     private final PeriodGuard guard;
+    private final EmployeeRecordsService records;
 
-    public ContractController(JdbcTemplate jdbc, AuditService audit, PeriodGuard guard) {
+    public ContractController(JdbcTemplate jdbc, AuditService audit, PeriodGuard guard, EmployeeRecordsService records) {
         this.jdbc = jdbc;
         this.audit = audit;
         this.guard = guard;
+        this.records = records;
     }
 
+    /** Cập nhật trạng thái theo ngày (cũng chạy trong job nền hằng ngày DailyJobs). */
     private void expireOverdue() {
+        refreshStatuses(jdbc);
+    }
+
+    /** ACTIVE quá hạn -> EXPIRED; DRAFT tới ngày bắt đầu (nhân viên đang làm) -> ACTIVE; tới ngày chấm dứt -> TERMINATED. */
+    public static void refreshStatuses(JdbcTemplate jdbc) {
         jdbc.update("UPDATE contract SET status = 'EXPIRED' WHERE status = 'ACTIVE' AND end_date IS NOT NULL AND end_date < current_date");
+        jdbc.update("""
+                UPDATE contract c SET status = 'TERMINATED' WHERE c.status IN ('ACTIVE', 'DRAFT')
+                  AND c.termination_date IS NOT NULL AND c.termination_date <= current_date
+                """);
+        jdbc.update("""
+                UPDATE contract c SET status = 'ACTIVE' FROM employee e
+                WHERE e.id = c.employee_id AND c.status = 'DRAFT' AND c.start_date <= current_date
+                  AND (c.end_date IS NULL OR c.end_date >= current_date) AND e.status IN ('ACTIVE', 'ON_LEAVE')
+                """);
     }
 
     @GetMapping
@@ -171,6 +188,7 @@ public class ContractController {
     public Map<String, Object> create(@Valid @RequestBody ContractCreateRequest r) {
         AuthUser hr = Principals.requireRole("HR");
         validate(r.contractType(), r.startDate(), r.endDate(), r.baseSalary());
+        validateLegal(r.employeeId(), r.contractType(), r.startDate(), r.endDate(), r.signedDate(), null);
         guard.assertOpen(r.startDate());
         String empStatus = jdbc.query("SELECT status FROM employee WHERE id = ?", rs -> rs.next() ? rs.getString(1) : null, r.employeeId());
         if (empStatus == null) {
@@ -180,6 +198,7 @@ public class ContractController {
             throw BusinessException.conflict("INVALID_STATE", "Nhân viên đã nghỉ việc");
         }
         assertNoOverlap(r.employeeId(), r.startDate(), r.endDate(), null);
+        records.checkMinimumWage(r.employeeId(), r.baseSalary());
         String status = r.startDate().isAfter(Vn.today()) || "ONBOARDING".equals(empStatus) ? "DRAFT" : "ACTIVE";
         Long id = jdbc.queryForObject("""
                 INSERT INTO contract(employee_id, contract_no, contract_type, start_date, end_date, signed_date, status, note, created_by)
@@ -223,6 +242,14 @@ public class ContractController {
         LocalDate start = oldEnd == null ? Vn.today() : oldEnd.plusDays(1);
         String type = r.contractType() == null ? (String) old.get("contractType") : r.contractType();
         validate(type, start, r.endDate(), r.baseSalary() == null ? BigDecimal.ZERO : r.baseSalary());
+        String empStatus = jdbc.queryForObject("SELECT status FROM employee WHERE id = ?", String.class, employeeId);
+        if ("TERMINATED".equals(empStatus)) {
+            throw BusinessException.conflict("INVALID_STATE", "Nhân viên đã nghỉ việc, không gia hạn hợp đồng");
+        }
+        validateLegal(employeeId, type, start, r.endDate(), Vn.today(), id);
+        if (r.baseSalary() != null) {
+            records.checkMinimumWage(employeeId, r.baseSalary());
+        }
         guard.assertOpen(start);
         jdbc.update("UPDATE contract SET status = 'EXPIRED' WHERE id = ? AND status = 'ACTIVE'", id);
         assertNoOverlap(employeeId, start, r.endDate(), id);
@@ -255,6 +282,44 @@ public class ContractController {
         }
         if (salary.signum() < 0) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Lương cơ bản không được âm");
+        }
+        com.hrflow.common.util.Validate.amount(salary, "Lương cơ bản");
+    }
+
+    /**
+     * Giới hạn theo Bộ luật Lao động 2019: HĐ xác định thời hạn tối đa 36 tháng (Điều 20); thử việc tối đa 60 ngày,
+     * 180 ngày với chức danh quản lý (Điều 25); sau 2 lần HĐ xác định thời hạn liên tiếp phải ký không xác định thời hạn;
+     * ngày ký không sau ngày bắt đầu.
+     */
+    private void validateLegal(long employeeId, String type, LocalDate start, LocalDate end, LocalDate signed, Long previousId) {
+        if (signed != null && signed.isAfter(start) && previousId == null) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Ngày ký không được sau ngày bắt đầu hợp đồng");
+        }
+        if (end != null && "FIXED_TERM".equals(type) && end.isAfter(start.plusMonths(36).minusDays(1))) {
+            throw BusinessException.unprocessable("CONTRACT_TOO_LONG", "Hợp đồng xác định thời hạn tối đa 36 tháng (BLLĐ Điều 20)");
+        }
+        if (end != null && "PROBATION".equals(type)) {
+            Boolean managerial = jdbc.query("""
+                    SELECT j.managerial FROM employee e JOIN job_title j ON j.id = e.job_title_id WHERE e.id = ?
+                    """, rs -> rs.next() ? rs.getBoolean(1) : Boolean.FALSE, employeeId);
+            int maxDays = Boolean.TRUE.equals(managerial) ? 180 : 60;
+            if (java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1 > maxDays) {
+                throw BusinessException.unprocessable("PROBATION_TOO_LONG",
+                        "Thời gian thử việc tối đa " + maxDays + " ngày (BLLĐ Điều 25)");
+            }
+        }
+        if (previousId != null && "FIXED_TERM".equals(type)) {
+            Integer fixed = jdbc.queryForObject("""
+                    WITH RECURSIVE chain(id, prev, ctype) AS (
+                        SELECT id, previous_contract_id, contract_type FROM contract WHERE id = ?
+                        UNION ALL
+                        SELECT c.id, c.previous_contract_id, c.contract_type FROM contract c JOIN chain ON c.id = chain.prev
+                    ) SELECT COUNT(*) FROM chain WHERE ctype = 'FIXED_TERM'
+                    """, Integer.class, previousId);
+            if (fixed != null && fixed >= 2) {
+                throw BusinessException.unprocessable("INDEFINITE_REQUIRED",
+                        "Đã ký 2 hợp đồng xác định thời hạn liên tiếp, lần này phải ký hợp đồng không xác định thời hạn (BLLĐ Điều 20)");
+            }
         }
     }
 

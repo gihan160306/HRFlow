@@ -20,6 +20,7 @@ import com.hrflow.common.exception.ResourceNotFoundException;
 import com.hrflow.common.response.ApiError.FieldDetail;
 import com.hrflow.common.response.PageResponse;
 import com.hrflow.common.util.Sql;
+import com.hrflow.common.util.Validate;
 import com.hrflow.common.util.Vn;
 import com.hrflow.security.AuthUser;
 import com.hrflow.security.Principals;
@@ -204,6 +205,11 @@ public class EmployeeService {
     @Transactional
     public Map<String, Object> updateMyProfile(String phone, String personalEmail, String address) {
         long id = Principals.employeeId();
+        Validate.phone(phone);
+        if (address != null && address.length() > 500) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Địa chỉ tối đa 500 ký tự");
+        }
+        phone = Validate.normalizePhone(phone);
         Map<String, Object> before = Sql.one(jdbc, "Không tìm thấy nhân viên",
                 "SELECT phone, personal_email, address FROM employee WHERE id = ?", id);
         jdbc.update("""
@@ -233,10 +239,20 @@ public class EmployeeService {
             throw BusinessException.unprocessable("WAGE_REGION_REQUIRED",
                     "Phải xác định vùng lương tối thiểu theo nơi làm việc (OPEN-01), không mặc định theo tên thành phố");
         }
-        requireExists("department", c.departmentId(), "Phòng ban");
-        requireExists("job_title", c.jobTitleId(), "Chức danh");
-        if (c.managerId() != null) {
-            requireExists("employee", c.managerId(), "Quản lý trực tiếp");
+        Validate.nationalId(c.nationalId());
+        Validate.phone(c.phone());
+        Validate.bankAccount(c.bankAccountNo());
+        if (c.hireDate().isAfter(Vn.today().plusMonths(6)) || c.hireDate().isBefore(LocalDate.of(1990, 1, 1))) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Ngày vào làm phải trong khoảng 1990 đến 6 tháng tới");
+        }
+        if (c.dateOfBirth() != null && !c.hireDate().isAfter(c.dateOfBirth().plusYears(15))) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Ngày vào làm phải sau ngày sinh ít nhất 15 năm");
+        }
+        assertOrgPlacement(c.departmentId(), c.jobTitleId(), c.managerId(), null);
+        Integer dupEmail = jdbc.queryForObject("SELECT COUNT(*) FROM employee WHERE lower(work_email) = lower(?)", Integer.class,
+                c.workEmail().trim());
+        if (dupEmail != null && dupEmail > 0) {
+            throw BusinessException.conflict("DUPLICATE_RESOURCE", "Email công việc đã được dùng cho nhân viên khác");
         }
         if (c.scheduleId() != null) {
             requireExists("work_schedule", c.scheduleId(), "Lịch làm việc");
@@ -247,7 +263,7 @@ public class EmployeeService {
                                      work_location, wage_region, department_id, job_title_id, manager_id)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ONBOARDING', ?, ?, ?, ?, ?, ?) RETURNING id
                 """, Long.class, c.code().trim(), c.fullName().trim(), c.gender(), c.dateOfBirth(), c.phone(),
-                c.personalEmail(), c.workEmail().trim(), c.address(), blank(c.nationalId()), c.bankName(),
+                c.personalEmail(), c.workEmail().trim().toLowerCase(), c.address(), blank(c.nationalId()), c.bankName(),
                 c.bankAccountNo(), c.employeeType(), c.hireDate(), c.workLocation(), c.wageRegion(), c.departmentId(),
                 c.jobTitleId(), c.managerId());
         jdbc.update("""
@@ -282,6 +298,9 @@ public class EmployeeService {
         if (c.wageRegion() != null && !REGIONS.contains(c.wageRegion())) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Vùng lương không hợp lệ");
         }
+        Validate.nationalId(c.nationalId());
+        Validate.phone(c.phone());
+        Validate.bankAccount(c.bankAccountNo());
         long expected = c.version() == null ? ((Number) before.get("version")).longValue() : c.version();
         int n = jdbc.update("""
                 UPDATE employee SET full_name = COALESCE(?, full_name), gender = COALESCE(?, gender),
@@ -376,24 +395,63 @@ public class EmployeeService {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Ngày nghỉ việc không được trước ngày vào làm");
         }
         guard.assertOpen(date);
-        jdbc.update("UPDATE employee SET status = 'TERMINATED', termination_date = ?, termination_reason = ?, version = version + 1 WHERE id = ?",
-                date, reason, id);
+        // Ngày nghỉ ở tương lai: chỉ ghi nhận ngày, nhân viên vẫn làm việc bình thường tới ngày đó;
+        // job nền hằng ngày (DailyJobs) sẽ chuyển trạng thái nhân viên/hợp đồng khi tới hạn.
+        boolean effectiveNow = !date.isAfter(Vn.today());
+        jdbc.update("UPDATE employee SET status = CASE WHEN ? THEN 'TERMINATED' ELSE status END, termination_date = ?, "
+                + "termination_reason = ?, version = version + 1 WHERE id = ?", effectiveNow, date, reason, id);
         jdbc.update("""
-                UPDATE contract SET status = 'TERMINATED', termination_date = ?, termination_reason = ?
+                UPDATE contract SET status = CASE WHEN ? THEN 'TERMINATED' ELSE status END, termination_date = ?, termination_reason = ?
                 WHERE employee_id = ? AND status IN ('DRAFT', 'ACTIVE')
-                """, date, reason, id);
+                """, effectiveNow, date, reason, id);
         jdbc.update("UPDATE employee_allowance SET effective_to = ? WHERE employee_id = ? AND (effective_to IS NULL OR effective_to > ?)",
                 date, id, date);
         // Đơn PTO/OT đang chờ duyệt không còn ý nghĩa sau ngày nghỉ.
         jdbc.update("UPDATE leave_request SET status = 'CANCELLED' WHERE employee_id = ? AND status IN ('DRAFT', 'PENDING') AND start_date > ?",
                 id, date);
+        jdbc.update("""
+                UPDATE ot_registration r SET status = 'CANCELLED', version = r.version + 1 FROM ot_schedule s
+                WHERE s.id = r.schedule_id AND r.employee_id = ? AND r.status IN ('PENDING', 'APPROVED')
+                  AND r.actual_status = 'NOT_RECORDED' AND s.work_date > ?
+                """, id, date);
         jdbc.update("UPDATE user_account SET disable_at = ? WHERE employee_id = ?", date, id);
         audit.success("TERMINATE_EMPLOYEE", "employee", id, reason, Map.of("status", e.get("status")),
-                Map.of("status", "TERMINATED", "terminationDate", date.toString(), "by", hr.userId()));
+                Map.of("status", effectiveNow ? "TERMINATED" : String.valueOf(e.get("status")), "terminationDate", date.toString(), "by", hr.userId()));
         return detail(id);
     }
 
     // ---------------- helpers ----------------
+
+    /** Phòng ban phải đang hoạt động, chức danh thuộc phòng ban đó, quản lý trực tiếp còn làm việc và không phải chính mình. */
+    void assertOrgPlacement(long departmentId, long jobTitleId, Long managerId, Long employeeId) {
+        Boolean active = jdbc.query("SELECT active FROM department WHERE id = ?", rs -> rs.next() ? rs.getBoolean(1) : null, departmentId);
+        if (active == null) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Phòng ban không tồn tại");
+        }
+        if (!active) {
+            throw BusinessException.unprocessable("DEPARTMENT_INACTIVE", "Phòng ban đã ngừng hoạt động");
+        }
+        Long titleDept = jdbc.query("SELECT department_id FROM job_title WHERE id = ?",
+                rs -> rs.next() ? (Long) rs.getObject(1, Long.class) : Long.valueOf(-1), jobTitleId);
+        if (titleDept != null && titleDept == -1) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Chức danh không tồn tại");
+        }
+        if (titleDept != null && titleDept != departmentId) {
+            throw BusinessException.unprocessable("JOB_TITLE_DEPARTMENT_MISMATCH", "Chức danh không thuộc phòng ban đã chọn");
+        }
+        if (managerId != null) {
+            if (employeeId != null && managerId.longValue() == employeeId) {
+                throw BusinessException.unprocessable("VALIDATION_ERROR", "Nhân viên không thể tự quản lý chính mình");
+            }
+            String st = jdbc.query("SELECT status FROM employee WHERE id = ?", rs -> rs.next() ? rs.getString(1) : null, managerId);
+            if (st == null) {
+                throw BusinessException.unprocessable("VALIDATION_ERROR", "Quản lý trực tiếp không tồn tại");
+            }
+            if ("TERMINATED".equals(st)) {
+                throw BusinessException.unprocessable("VALIDATION_ERROR", "Quản lý trực tiếp đã nghỉ việc");
+            }
+        }
+    }
 
     /** BUG-12: Chặn ngày sinh không hợp lệ ở Backend cho cả tạo mới và cập nhật hồ sơ. */
     private static void validateDateOfBirth(LocalDate dateOfBirth) {

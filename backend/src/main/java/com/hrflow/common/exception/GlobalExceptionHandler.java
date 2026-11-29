@@ -40,6 +40,9 @@ public class GlobalExceptionHandler {
     private static final String SQLSTATE_FK_VIOLATION = "23503";
     private static final String SQLSTATE_CHECK_VIOLATION = "23514";
     private static final String SQLSTATE_EXCLUSION_VIOLATION = "23P01";
+    private static final String SQLSTATE_NUMERIC_OUT_OF_RANGE = "22003";
+    private static final String SQLSTATE_STRING_TOO_LONG = "22001";
+    private static final String SQLSTATE_INVALID_DATETIME = "22008";
 
     // ---------- Nghiệp vụ ----------
 
@@ -56,6 +59,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(org.springframework.web.servlet.resource.NoResourceFoundException.class)
     public ResponseEntity<ApiError> handleNoRoute(org.springframework.web.servlet.resource.NoResourceFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ApiError.of("NOT_FOUND", "Không tìm thấy đường dẫn yêu cầu"));
+    }
+
+    // ---------- HTTP (405, 415) và giá trị ngày/tháng không hợp lệ ----------
+
+    @ExceptionHandler(org.springframework.web.HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiError> handleMethod(org.springframework.web.HttpRequestMethodNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED)
+                .body(ApiError.of("METHOD_NOT_ALLOWED", "Phương thức HTTP không được hỗ trợ cho đường dẫn này"));
+    }
+
+    @ExceptionHandler(org.springframework.web.HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiError> handleMediaType(org.springframework.web.HttpMediaTypeNotSupportedException ex) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE)
+                .body(ApiError.of("UNSUPPORTED_MEDIA_TYPE", "Content-Type không được hỗ trợ, hãy gửi application/json"));
+    }
+
+    @ExceptionHandler(java.time.DateTimeException.class)
+    public ResponseEntity<ApiError> handleDateTime(java.time.DateTimeException ex) {
+        return validationError("Ngày/tháng/năm không hợp lệ", List.of());
     }
 
     // ---------- Validation (422) ----------
@@ -140,6 +162,12 @@ public class GlobalExceptionHandler {
                     return conflict("REFERENCE_VIOLATION", "Dữ liệu đang được tham chiếu hoặc tham chiếu không tồn tại");
                 case SQLSTATE_CHECK_VIOLATION:
                     return validationError("Dữ liệu vi phạm ràng buộc nghiệp vụ", List.of());
+                case SQLSTATE_NUMERIC_OUT_OF_RANGE:
+                    return validationError("Giá trị số vượt quá giới hạn cho phép", List.of());
+                case SQLSTATE_STRING_TOO_LONG:
+                    return validationError("Nội dung nhập vượt quá độ dài cho phép", List.of());
+                case SQLSTATE_INVALID_DATETIME:
+                    return validationError("Ngày giờ không hợp lệ", List.of());
                 default:
                     break;
             }

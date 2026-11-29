@@ -294,6 +294,34 @@ public class AccountService {
             throw BusinessException.unprocessable("ADMIN_CANNOT_HOLD_GRANT",
                     "Admin kỹ thuật không được giữ quyền lương (permission_matrix Mục 3.4)");
         }
+        if (periodId != null) {
+            Integer p = jdbc.queryForObject("SELECT COUNT(*) FROM payroll_period WHERE id = ?", Integer.class, periodId);
+            if (p == null || p == 0) {
+                throw new ResourceNotFoundException("Không tìm thấy kỳ lương");
+            }
+        }
+        if ("KIOSK".equals(role)) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Tài khoản máy chấm công không giữ quyền lương");
+        }
+        Integer same = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM payroll_grant WHERE account_id = ? AND permission = ? AND revoked_at IS NULL
+                  AND (valid_to IS NULL OR valid_to > now()) AND period_id IS NOT DISTINCT FROM ?
+                """, Integer.class, accountId, permission, periodId);
+        if (same != null && same > 0) {
+            throw BusinessException.conflict("DUPLICATE_RESOURCE", "Tài khoản đã có quyền " + permission + " còn hiệu lực");
+        }
+        // Tách nhiệm vụ: người lập (PREPARE) không đồng thời là người duyệt (APPROVE) bảng lương.
+        String opposite = "PREPARE".equals(permission) ? "APPROVE" : "APPROVE".equals(permission) ? "PREPARE" : null;
+        if (opposite != null) {
+            Integer conflict = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM payroll_grant WHERE account_id = ? AND permission = ? AND revoked_at IS NULL
+                      AND (valid_to IS NULL OR valid_to > now())
+                    """, Integer.class, accountId, opposite);
+            if (conflict != null && conflict > 0) {
+                throw BusinessException.conflict("SEGREGATION_OF_DUTIES",
+                        "Một tài khoản không được giữ đồng thời quyền PREPARE và APPROVE (tách nhiệm vụ lập – duyệt)");
+            }
+        }
         Instant from = validFrom == null ? Instant.now() : validFrom;
         if (validTo != null && !validTo.isAfter(from)) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "validTo phải sau validFrom");

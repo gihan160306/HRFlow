@@ -39,6 +39,13 @@ hrflow:
     min-checkout-gap-minutes: ${ATTENDANCE_MIN_CHECKOUT_GAP_MINUTES:30}
     photo-max-kb: ${ATTENDANCE_PHOTO_MAX_KB:200}
 
+# Tài liệu API (Swagger UI, /v3/api-docs): mặc định TẮT; bật khi phát triển bằng API_DOCS_ENABLED=true.
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
+
 management:
   endpoints:
     web:

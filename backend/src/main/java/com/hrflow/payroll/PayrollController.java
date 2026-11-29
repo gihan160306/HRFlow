@@ -65,10 +65,12 @@ public class PayrollController {
 
     private final PayrollService service;
     private final PayslipService payslips;
+    private final PayrollExcelExporter excel;
 
-    public PayrollController(PayrollService service, PayslipService payslips) {
+    public PayrollController(PayrollService service, PayslipService payslips, PayrollExcelExporter excel) {
         this.service = service;
         this.payslips = payslips;
+        this.excel = excel;
     }
 
     @GetMapping("/api/v1/payroll/periods")
@@ -153,8 +155,17 @@ public class PayrollController {
     }
 
     @GetMapping("/api/v1/payroll/periods/{id}/export")
-    public ResponseEntity<byte[]> export(@PathVariable long id) {
-        byte[] csv = service.exportCsv(id).getBytes(StandardCharsets.UTF_8);
+    public ResponseEntity<byte[]> export(@PathVariable long id, @RequestParam(defaultValue = "xlsx") String format) {
+        if (!"csv".equalsIgnoreCase(format)) {
+            // Mặc định: file Excel (.xlsx) bảng lương chi tiết đầy đủ các mục.
+            PayrollExcelExporter.Export x = excel.export(id);
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(x.fileName(), StandardCharsets.UTF_8).build().toString())
+                    .body(x.content());
+        }
+        // CSV rút gọn (tương thích cũ), có BOM UTF-8 để Excel đọc đúng tiếng Việt.
+        byte[] csv = com.hrflow.common.MiscController.utf8BomCsv(service.exportCsv(id));
         return ResponseEntity.ok().contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("bang-luong-" + id + ".csv").build().toString())
                 .body(csv);

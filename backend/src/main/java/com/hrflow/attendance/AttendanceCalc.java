@@ -38,6 +38,10 @@ public final class AttendanceCalc {
         if (in == null) {
             return new Result(scheduled, 0, 0, 0, "NEEDS_REVIEW", "Thiếu check-in");
         }
+        if (out == null && scheduled == 0) {
+            return new Result(0, 0, 0, 0, "NEEDS_REVIEW",
+                    "Chấm công vào ngày nghỉ theo lịch; giờ làm phải đi theo đăng ký/xác minh OT");
+        }
         if (out == null) {
             boolean open = !plan.date().isBefore(today);
             return new Result(scheduled, 0, WorkCalendar.lateMinutes(plan, in), 0,

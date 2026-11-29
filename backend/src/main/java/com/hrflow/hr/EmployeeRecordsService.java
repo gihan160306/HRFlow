@@ -86,6 +86,7 @@ public class EmployeeRecordsService {
         if (base.signum() < 0) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Lương cơ bản không được âm");
         }
+        com.hrflow.common.util.Validate.amount(base, "Lương cơ bản");
         requireOpenEnding("salary_record", id, from, "Lương");
         checkMinimumWage(id, base);
         Long contractId = jdbc.query("SELECT id FROM contract WHERE employee_id = ? AND status IN ('ACTIVE','DRAFT') ORDER BY start_date DESC LIMIT 1",
@@ -100,6 +101,15 @@ public class EmployeeRecordsService {
     }
 
     /** Lương toàn thời gian không thấp hơn lương tối thiểu tháng của vùng (payroll_rules Mục 3.2). Part-time/thực tập xét riêng. */
+    /** Lương tối thiểu tháng của vùng làm việc của nhân viên (null nếu chưa cấu hình). */
+    BigDecimal minimumWage(long employeeId) {
+        return jdbc.query("""
+                SELECT p.value FROM payroll_parameter p JOIN employee e ON e.wage_region = p.region
+                WHERE p.code = 'MIN_WAGE_MONTHLY' AND e.id = ? AND p.effective_from <= current_date
+                ORDER BY p.effective_from DESC, p.param_version DESC LIMIT 1
+                """, rs -> rs.next() ? rs.getBigDecimal(1) : null, employeeId);
+    }
+
     void checkMinimumWage(long employeeId, BigDecimal base) {
         Map<String, Object> e = jdbc.queryForMap("SELECT employee_type, wage_region FROM employee WHERE id = ?", employeeId);
         String type = (String) e.get("employee_type");
@@ -188,14 +198,7 @@ public class EmployeeRecordsService {
     public Map<String, Object> addAssignment(long id, long departmentId, long jobTitleId, Long managerId, LocalDate from,
                                              String reason, String decisionRef) {
         requireHrWriteTarget(id);
-        employees.requireExists("department", departmentId, "Phòng ban");
-        employees.requireExists("job_title", jobTitleId, "Chức danh");
-        if (managerId != null) {
-            employees.requireExists("employee", managerId, "Quản lý trực tiếp");
-            if (managerId == id) {
-                throw BusinessException.unprocessable("VALIDATION_ERROR", "Nhân viên không thể tự quản lý chính mình");
-            }
-        }
+        employees.assertOrgPlacement(departmentId, jobTitleId, managerId, id);
         requireOpenEnding("employee_assignment", id, from, "Điều chuyển");
         jdbc.update("UPDATE employee_assignment SET effective_to = ? - 1 WHERE employee_id = ? AND effective_to IS NULL", from, id);
         Long aid = jdbc.queryForObject("""
@@ -225,7 +228,7 @@ public class EmployeeRecordsService {
     public Map<String, Object> addDependent(long id, String name, String relationship, LocalDate from, LocalDate to,
                                             String docRef, Boolean verified) {
         requireHrWriteTarget(id);
-        validateDependent(from, to, verified, docRef);
+        validateDependent(relationship, from, to, verified, docRef);
         guard.assertOpen(from);
         Long did = jdbc.queryForObject("""
                 INSERT INTO dependent(employee_id, full_name, relationship, valid_from, valid_to, doc_ref, verified)
@@ -240,7 +243,7 @@ public class EmployeeRecordsService {
                                                String docRef, Boolean verified) {
         Principals.requireRole("HR");
         Map<String, Object> before = Sql.one(jdbc, "Không tìm thấy người phụ thuộc", "SELECT * FROM dependent WHERE id = ?", depId);
-        validateDependent(from, to, verified, docRef);
+        validateDependent(relationship, from, to, verified, docRef);
         guard.assertOpen(from);
         jdbc.update("""
                 UPDATE dependent SET full_name = ?, relationship = ?, valid_from = ?, valid_to = ?, doc_ref = ?, verified = ? WHERE id = ?
@@ -249,7 +252,13 @@ public class EmployeeRecordsService {
         return Sql.one(jdbc, "Không tìm thấy người phụ thuộc", "SELECT id, employee_id, full_name, relationship, valid_from, valid_to, doc_ref, verified FROM dependent WHERE id = ?", depId);
     }
 
-    private static void validateDependent(LocalDate from, LocalDate to, Boolean verified, String docRef) {
+    private static final Set<String> RELATIONSHIPS = Set.of("CHILD", "SPOUSE", "FATHER", "MOTHER", "PARENT", "SIBLING", "OTHER");
+
+    private static void validateDependent(String relationship, LocalDate from, LocalDate to, Boolean verified, String docRef) {
+        if (relationship == null || !RELATIONSHIPS.contains(relationship)) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR",
+                    "Quan hệ người phụ thuộc phải là CHILD, SPOUSE, FATHER, MOTHER, PARENT, SIBLING hoặc OTHER");
+        }
         if (to != null && to.isBefore(from)) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "validTo phải từ validFrom trở đi");
         }
@@ -277,6 +286,12 @@ public class EmployeeRecordsService {
         }
         if (salary.signum() < 0 || ((bhxh || bhyt || bhtn) && salary.signum() == 0)) {
             throw BusinessException.unprocessable("INSURANCE_BASE_REQUIRED", "Tham gia bảo hiểm phải có mức đóng được HR xác nhận");
+        }
+        com.hrflow.common.util.Validate.amount(salary, "Mức đóng bảo hiểm");
+        BigDecimal minBase = minimumWage(id);
+        if ((bhxh || bhtn) && minBase != null && salary.compareTo(minBase) < 0) {
+            throw BusinessException.unprocessable("INSURANCE_BASE_TOO_LOW",
+                    "Mức đóng BHXH/BHTN không được thấp hơn lương tối thiểu vùng (" + minBase.toBigInteger() + ")");
         }
         requireOpenEnding("insurance_profile", id, from, "Bảo hiểm");
         jdbc.update("UPDATE insurance_profile SET effective_to = ? - 1 WHERE employee_id = ? AND effective_to IS NULL", from, id);
@@ -309,6 +324,7 @@ public class EmployeeRecordsService {
         if (!RESIDENCY.contains(residency) || !TAX_METHOD.contains(method) || !STATUS.contains(status)) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Hồ sơ thuế không hợp lệ");
         }
+        com.hrflow.common.util.Validate.taxCode(taxCode);
         boolean commit = commitment08 != null && commitment08;
         if (commit && (commitmentDocRef == null || commitmentDocRef.isBlank())) {
             throw BusinessException.unprocessable("COMMITMENT_DOC_REQUIRED",

@@ -140,8 +140,15 @@ public class IncomeController {
         if (r.amount().signum() <= 0) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Số tiền phải lớn hơn 0");
         }
-        if (r.periodMonth() < 1 || r.periodMonth() > 12) {
-            throw BusinessException.unprocessable("VALIDATION_ERROR", "Tháng không hợp lệ");
+        com.hrflow.common.util.Validate.period(r.periodYear(), r.periodMonth());
+        com.hrflow.common.util.Validate.amount(r.amount(), "Số tiền");
+        String empStatus = jdbc.query("SELECT status FROM employee WHERE id = ?", rs -> rs.next() ? rs.getString(1) : null, r.employeeId());
+        if (empStatus == null) {
+            throw new com.hrflow.common.exception.ResourceNotFoundException("Không tìm thấy nhân viên");
+        }
+        if (hr.employeeId() != null && hr.employeeId().longValue() == r.employeeId()) {
+            audit.denied("SELF_APPROVAL", "income_item", null, "HR tự tạo khoản thu nhập cho chính mình");
+            throw BusinessException.forbidden("SELF_BENEFICIARY_FORBIDDEN", "Không tự tạo khoản thu nhập/khấu trừ cho chính mình; nhờ HR khác lập");
         }
         String tax = r.taxClass() == null ? "NEEDS_REVIEW" : r.taxClass();
         if (!TAX.contains(tax)) {
@@ -308,6 +315,8 @@ public class IncomeController {
         if (mgr && !employees.isTeamMember(me, owner) && owner != me) {
             throw BusinessException.forbidden("OUT_OF_TEAM", "Chỉ ghi doanh thu cho Sales thuộc team");
         }
+        com.hrflow.common.util.Validate.period(r.periodYear(), r.periodMonth());
+        com.hrflow.common.util.Validate.amount(r.paymentAmount(), "Số tiền thực nhận");
         if (r.eligibleRevenue().signum() < 0 || r.eligibleRevenue().compareTo(r.paymentAmount()) > 0) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Doanh thu đủ điều kiện không được âm hoặc vượt số tiền thực nhận");
         }

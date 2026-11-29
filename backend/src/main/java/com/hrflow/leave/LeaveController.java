@@ -34,6 +34,10 @@ public class LeaveController {
     public record DecisionRequest(String reason, String backupReason) {
     }
 
+    public record BalanceAdjustByEmployeeRequest(@NotNull Long employeeId, @NotNull Integer year,
+                                                 @NotNull BigDecimal deltaDays, @NotBlank String reason) {
+    }
+
     public record BalanceAdjustRequest(@NotNull BigDecimal deltaDays, @NotBlank String reason) {
     }
 
@@ -120,6 +124,11 @@ public class LeaveController {
     @GetMapping("/api/v1/leave-balances/me")
     public Map<String, Object> myBalance(@RequestParam(required = false) Integer year) {
         return service.myBalance(year);
+    }
+
+    @PostMapping("/api/v1/leave-balances/adjust")
+    public Map<String, Object> adjustFor(@Valid @RequestBody BalanceAdjustByEmployeeRequest r) {
+        return service.adjustBalanceFor(r.employeeId(), r.year(), r.deltaDays(), r.reason());
     }
 
     @PostMapping("/api/v1/leave-balances/{id}/adjust")
