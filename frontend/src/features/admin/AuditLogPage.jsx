@@ -27,7 +27,7 @@ function JsonBlock({ label, value }) {
 
 export function AuditLogPage() {
   const [tab, setTab] = useState('audit');
-  const [filters, setFilters] = useState({ action: '', entityType: '', result: '', from: '', to: '' });
+  const [filters, setFilters] = useState({ actor: '', action: '', entityType: '', result: '', from: '', to: '' });
   const [applied, setApplied] = useState(filters);
   const [page, setPage] = useState(0);
   const [open, setOpen] = useState(null);
@@ -83,7 +83,8 @@ export function AuditLogPage() {
       <Tabs tabs={[{ key: 'audit', label: 'Nhật ký kiểm toán' }, { key: 'jobs', label: 'Tác vụ nền' }]} active={tab} onChange={setTab} />
 
       {tab === 'audit' && (
-        <form onSubmit={apply} className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+        <form onSubmit={apply} className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+          <InputField id="al-actor" label="Người thực hiện" placeholder="vd. hr@ hoặc Hệ thống" value={filters.actor} onChange={(e) => setFilters({ ...filters, actor: e.target.value })} />
           <InputField id="al-action" label="Hành động" placeholder="vd. CREATE_ACCOUNT" value={filters.action} onChange={(e) => setFilters({ ...filters, action: e.target.value.trim() })} />
           <InputField id="al-entity" label="Đối tượng" placeholder="vd. user_account" value={filters.entityType} onChange={(e) => setFilters({ ...filters, entityType: e.target.value.trim() })} />
           <SelectField id="al-result" label="Kết quả" placeholder="Tất cả" options={[{ value: 'SUCCESS', label: 'Thành công' }, { value: 'DENIED', label: 'Bị từ chối' }]} value={filters.result} onChange={(e) => setFilters({ ...filters, result: e.target.value })} />

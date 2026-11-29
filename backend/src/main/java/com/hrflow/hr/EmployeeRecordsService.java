@@ -83,8 +83,8 @@ public class EmployeeRecordsService {
     @Transactional
     public Map<String, Object> addSalary(long id, BigDecimal base, LocalDate from, String reason, String decisionRef) {
         requireHrWriteTarget(id);
-        if (base.signum() < 0) {
-            throw BusinessException.unprocessable("VALIDATION_ERROR", "Lương cơ bản không được âm");
+        if (base.signum() <= 0) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Lương cơ bản phải lớn hơn 0");
         }
         com.hrflow.common.util.Validate.amount(base, "Lương cơ bản");
         requireOpenEnding("salary_record", id, from, "Lương");
@@ -324,11 +324,7 @@ public class EmployeeRecordsService {
         if (!RESIDENCY.contains(residency) || !TAX_METHOD.contains(method) || !STATUS.contains(status)) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Hồ sơ thuế không hợp lệ");
         }
-        // BUG-12: MST cá nhân 10 số hoặc đơn vị phụ thuộc 13 số (chấp nhận dấu gạch giữa 10-3).
-        if (taxCode != null && !taxCode.isBlank()
-                && !taxCode.trim().matches("(?:[0-9]{10}|[0-9]{13}|[0-9]{10}-[0-9]{3})")) {
-            throw BusinessException.unprocessable("VALIDATION_ERROR", "Mã số thuế phải gồm 10 hoặc 13 chữ số");
-        }
+        // BUG-12: MST 10 hoặc 13 số (chấp nhận dạng 10-3); quy tắc dùng chung ở Validate.taxCode, trùng với frontend.
         com.hrflow.common.util.Validate.taxCode(taxCode);
         boolean commit = commitment08 != null && commitment08;
         if (commit && (commitmentDocRef == null || commitmentDocRef.isBlank())) {

@@ -46,6 +46,9 @@ hrflow:
     enabled: ${MAIL_ENABLED:true}
     from: ${MAIL_FROM:no-reply@hnqmedia.example}
     app-url: ${HRFLOW_APP_URL:http://localhost:3000}
+  security:
+    # Proxy được tin để đọc X-Real-IP/X-Forwarded-For (giới hạn đăng nhập theo IP). Mặc định: loopback + dải nội bộ Docker.
+    trusted-proxies: ${HRFLOW_TRUSTED_PROXIES:127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
   cors:
     allowed-origins: ${HRFLOW_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
   attendance:

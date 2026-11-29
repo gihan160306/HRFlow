@@ -125,7 +125,7 @@ Tổng cộng **52 bảng** nghiệp vụ (không tính `flyway_schema_history`)
 
 ## 4. Sơ đồ quan hệ (ERD)
 
-Sơ đồ ERD đầy đủ theo thiết kế này chưa có trong repo (cần tạo `docs/uml/erd/erd.puml`; file `docs/uml/erd/erd_database_schema.md` hiện có là bản cũ, không dùng làm nguồn). Quan hệ chính:
+Sơ đồ ERD được sinh tự động từ tài liệu này bằng `python docs/uml/gen_erd.py`: `docs/uml/erd/fig4_3_erd_overview.puml` (tổng quan) và `fig4_4`–`fig4_6` (tài khoản/nhân sự, chấm công/nghỉ phép/OT, lương), ảnh PNG trong `docs/uml/png/`. File `docs/uml/erd/erd_database_schema.md` là bản cũ, không dùng làm nguồn. Quan hệ chính:
 
 ```
 department 1─* employee *─1 job_title          employee 1─* contract 1─* salary_record

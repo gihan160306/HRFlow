@@ -273,7 +273,7 @@ Mỗi FR có mã, mô tả, tác nhân, ưu tiên, tiền điều kiện, luồn
 
 **Luồng chính:** (1) nhập thông tin xác thực; (2) kiểm tra thông tin, trạng thái và hiệu lực tài khoản; (3) tạo phiên/token, xác định role và grant còn hiệu lực; (4) giao diện hiển thị chức năng theo quyền; (5) đăng xuất kết thúc phiên.
 
-**Ngoại lệ:** sai thông tin → lỗi chung, không tiết lộ tài khoản có tồn tại; tài khoản bị khóa/hết hiệu lực → từ chối; token thiếu/hết hạn → `401`; vượt số lần đăng nhập sai → khóa tạm theo NFR-01.
+**Ngoại lệ:** sai thông tin → lỗi chung, không tiết lộ tài khoản có tồn tại; tài khoản bị khóa/hết hiệu lực → từ chối; token thiếu/hết hạn → `401`; vượt số lần đăng nhập sai → khóa tạm tài khoản và giới hạn theo IP (NFR-01), trả `429 TOO_MANY_ATTEMPTS` khi vượt giới hạn IP.
 
 **AC-FR-01:** đăng nhập sai không tạo phiên; tài khoản vô hiệu hóa không gọi được API bảo vệ (PM-18); API không token trả `401` (PM-01); đăng xuất vô hiệu phiên; mật khẩu không lưu dạng rõ; khóa tạm sau số lần sai cấu hình.
 
@@ -344,8 +344,10 @@ Mỗi FR có mã, mô tả, tác nhân, ưu tiên, tiền điều kiện, luồn
 4. Cảnh báo hợp đồng sắp hết hạn trước 30 ngày (cấu hình, FR-25).
 5. Không tự gán lương mẫu khi thiếu hợp đồng/quyết định lương; thiếu dữ liệu → `Needs Review`.
 6. Mức lương thử việc (mô phỏng 85%), part-time (5.000.000), trợ cấp thực tập (4.000.000) chỉ áp dụng khi phù hợp hợp đồng/thỏa thuận; không so máy móc sàn lương.
+7. Lương cơ bản (hợp đồng mới, gia hạn có nhập lương, bản ghi lương) phải **lớn hơn 0** với mọi loại nhân viên; FULL_TIME/PROBATION còn phải không thấp hơn lương tối thiểu vùng. Gia hạn để trống lương thì giữ mức lương hiện hành.
+8. Chấm dứt hợp đồng: ngày chấm dứt không trước ngày bắt đầu và không rơi vào kỳ đã khóa. Ngày chấm dứt ≤ hôm nay → hợp đồng chuyển `TERMINATED` ngay; ngày ở tương lai → chỉ ghi nhận ngày/lý do, hợp đồng giữ trạng thái hiện tại và tác vụ hằng ngày (FR-25) chuyển `TERMINATED` khi tới ngày (cùng cách xử lý nghỉ việc của nhân viên).
 
-**AC-FR-05:** mỗi kỳ dùng đúng lương/lịch theo hiệu lực (P08); hồ sơ thiếu dữ liệu bị đánh dấu, không tự thay bằng 0.
+**AC-FR-05:** mỗi kỳ dùng đúng lương/lịch theo hiệu lực (P08); hồ sơ thiếu dữ liệu bị đánh dấu, không tự thay bằng 0; lương cơ bản ≤ 0 bị từ chối (`422`); chấm dứt hợp đồng với ngày tương lai không đổi trạng thái trước ngày đó.
 
 ## 3.7. FR-06 – Onboarding và offboarding
 
@@ -782,7 +784,9 @@ ESS cho nhân viên xem thông tin cá nhân được phép, hợp đồng của
 
 **Bất biến:** `audit_log` và `payroll_audit` append-only; không có API sửa/xóa; chặn `UPDATE/DELETE` ở tầng lưu trữ (PM-12). Không lưu mật khẩu, token, ảnh định danh hoặc dữ liệu nhạy cảm vượt nhu cầu kiểm toán. Xem audit log giới hạn theo quyền (HR/Admin: chỉ đọc).
 
-**AC-FR-22:** thao tác nhạy cảm tạo log; không sửa/xóa log qua API; cập nhật/xóa trực tiếp bị chặn; log cho biết ai làm gì, khi nào, kết quả.
+**Tra cứu audit log** (`GET /api/v1/audit-logs`, trang *Nhật ký hệ thống*): lọc theo người thực hiện (`actor`, tìm gần đúng theo email tài khoản; nhập `Hệ thống` để lọc bản ghi do tác vụ nền tạo), hành động, loại đối tượng, kết quả (`SUCCESS`/`DENIED`) và khoảng ngày; kết quả phân trang, mới nhất trước.
+
+**AC-FR-22:** thao tác nhạy cảm tạo log; không sửa/xóa log qua API; cập nhật/xóa trực tiếp bị chặn; log cho biết ai làm gì, khi nào, kết quả; lọc được theo người thực hiện.
 
 ## 3.24. FR-23 – Tham số nghiệp vụ theo hiệu lực
 
@@ -825,7 +829,7 @@ ESS cho nhân viên xem thông tin cá nhân được phép, hợp đồng của
 | Tác nhân | Hệ thống; HR nhận thông báo |
 | Ưu tiên | Mở rộng |
 
-Tác vụ định kỳ rà soát: hợp đồng sắp hết hạn (mặc định trước 30 ngày), tài khoản đến ngày vô hiệu hóa, đơn PTO `Pending` gần chốt công, kỳ cần chuẩn bị theo lịch. Có log thực thi; không tạo lặp thông báo khi điều kiện không đổi; ngày hiệu lực theo `Asia/Ho_Chi_Minh`.
+Tác vụ định kỳ rà soát: hợp đồng sắp hết hạn (mặc định trước 30 ngày), hợp đồng/nhân viên tới ngày chấm dứt đã ghi nhận trước (chuyển `TERMINATED`), tài khoản đến ngày vô hiệu hóa, đơn PTO `Pending` gần chốt công, kỳ cần chuẩn bị theo lịch. Có log thực thi; không tạo lặp thông báo khi điều kiện không đổi; ngày hiệu lực theo `Asia/Ho_Chi_Minh`.
 
 **AC-FR-25:** chạy lặp không tạo dữ liệu trùng; đúng múi giờ; lỗi tác vụ có log.
 
@@ -967,7 +971,7 @@ Payable = Net_entitlement − Advance_recovery + Reimbursements
 | Ưu tiên | MVP (phạm vi mô phỏng) |
 
 **Dữ liệu theo nhân viên và theo tháng hiệu lực:**
-- Thuế: trạng thái cư trú; phương pháp khấu trừ áp dụng; danh sách người phụ thuộc hợp lệ (hồ sơ, hiệu lực); hồ sơ cam kết (cờ `tax_commitment_08` chỉ có giá trị khi có hồ sơ cam kết kèm); mã số thuế khi có.
+- Thuế: trạng thái cư trú; phương pháp khấu trừ áp dụng; danh sách người phụ thuộc hợp lệ (hồ sơ, hiệu lực); hồ sơ cam kết (cờ `tax_commitment_08` chỉ có giá trị khi có hồ sơ cam kết kèm); mã số thuế khi có — gồm 10 chữ số hoặc 13 chữ số (viết liền hoặc dạng `10 số-3 số`), cùng một quy tắc ở giao diện và backend.
 - Bảo hiểm: tham gia từng quỹ BHXH/BHYT/BHTN (cờ riêng từng quỹ), `insurance_salary` do HR xác nhận theo tháng, báo tăng/giảm, ngoại lệ (nghỉ không lương ≥ 14 ngày, ốm/thai sản).
 - Địa bàn làm việc áp dụng (liên kết FR-03) để tra lương tối thiểu vùng và trần BHTN.
 - Tài khoản ngân hàng nếu dùng cho chi trả: dữ liệu nhạy cảm, chỉ HR/Finance theo nhiệm vụ.
@@ -1056,7 +1060,7 @@ Các ngưỡng là mục tiêu kiểm thử của đồ án, không phải SLA t
 ## 6.1. NFR-01 – Bảo mật và xác thực
 1. Mật khẩu băm bằng BCrypt hoặc tương đương; không lưu dạng rõ; không log.
 2. **Chính sách mật khẩu:** độ dài tối thiểu 10 ký tự, có chữ và số; không trùng 3 mật khẩu gần nhất; buộc đổi mật khẩu khởi tạo lần đầu; (các ngưỡng là cấu hình).
-3. **Khóa tạm** tài khoản sau 5 lần đăng nhập sai liên tiếp trong khoảng cấu hình; mở theo thời gian hoặc do Admin.
+3. **Khóa tạm** tài khoản sau 5 lần đăng nhập sai liên tiếp trong khoảng cấu hình; mở theo thời gian hoặc do Admin. Bổ sung **giới hạn theo IP**: tối đa 50 lần sai / 15 phút / IP (trả `429`), đăng nhập đúng không xóa bộ đếm. IP client chỉ lấy từ `X-Real-IP`/`X-Forwarded-For` khi kết nối đến từ proxy tin cậy (`HRFLOW_TRUSTED_PROXIES`, mặc định loopback và dải mạng nội bộ Docker); `X-Forwarded-For` được đọc từ phải sang trái. Cổng backend chỉ mở trên `127.0.0.1`, truy cập từ máy khác đi qua nginx.
 4. **Token/phiên:** access token hạn ngắn (mặc định ≤ 60 phút), cơ chế làm mới/thu hồi khi đăng xuất, khóa tài khoản hoặc đổi mật khẩu; token kiểm tra hạn và trạng thái tài khoản mỗi request. Ngoại lệ duy nhất: tài khoản thiết bị `KIOSK` được cấp phiên dài hơn (mặc định ≤ 12 giờ, cấu hình) nhưng chỉ dùng được chức năng chấm công tại quầy và vẫn bị thu hồi ngay khi khóa tài khoản.
 5. **Dữ liệu nhạy cảm** (định danh, mã số thuế, tài khoản ngân hàng, ảnh minh chứng chấm công): mã hóa hoặc bảo vệ ở lớp lưu trữ theo thiết kế; che một phần khi hiển thị nếu không cần đủ; chỉ trả trong phạm vi quyền. Tuân thủ nguyên tắc tối thiểu hóa dữ liệu; nếu dùng ngoài đồ án phải rà soát quy định bảo vệ dữ liệu cá nhân hiện hành.
 6. HTTPS/TLS khi truy cập qua mạng; không tuyên bố phiên bản TLS khi chưa cấu hình và xác minh.

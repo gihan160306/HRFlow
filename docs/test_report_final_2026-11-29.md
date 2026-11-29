@@ -3,6 +3,8 @@
 > Phạm vi: toàn bộ backend (API, CSDL, job nền), frontend (giao diện nhiều vai trò, mobile), bảo mật, đồng thời, xuất Excel, luồng nghiệp vụ.
 > Môi trường: nhánh `dev`, Docker Compose (PostgreSQL 16, Spring Boot, nginx), dữ liệu demo Flyway V1–V26. Mỗi nhóm kiểm thử chạy trên CSDL vừa khôi phục từ bản sao lưu sạch; sau khi kiểm thử CSDL đã được khôi phục lại.
 > Báo cáo trước: `docs/test_report_full_2026-11-29.md` (lần 1, trước khi sửa). Báo cáo này là lần kiểm thử toàn diện cuối, mở rộng nhiều lần số ca.
+>
+> **Cập nhật sau báo cáo:** 5 lỗi còn lại (chấm dứt hợp đồng ngày tương lai, lương cơ bản bằng 0, MST 13 số, lọc nhật ký theo người thực hiện, vượt giới hạn đăng nhập theo IP) đã được sửa; xem `docs/bao_cao_tong_ket_HRFlow.md` Mục 4.1. Các ca trong báo cáo này phản ánh trạng thái trước đợt sửa đó.
 
 ## 1. Kết luận
 

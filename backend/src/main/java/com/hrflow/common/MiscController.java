@@ -162,7 +162,8 @@ public class MiscController {
     @GetMapping("/api/v1/audit-logs")
     public PageResponse<Map<String, Object>> auditLogs(@RequestParam(required = false) String action, @RequestParam(required = false) String entityType,
                                                        @RequestParam(required = false) String result, @RequestParam(required = false) LocalDate from,
-                                                       @RequestParam(required = false) LocalDate to, @RequestParam(defaultValue = "0") int page,
+                                                       @RequestParam(required = false) LocalDate to, @RequestParam(required = false) String actor,
+                                                       @RequestParam(defaultValue = "0") int page,
                                                        @RequestParam(defaultValue = "20") int size) {
         AuthUser u = Principals.requireRole("ADMIN", "HR");
         List<Object> args = new ArrayList<>();
@@ -186,6 +187,16 @@ public class MiscController {
         if (to != null) {
             where.append(" AND created_at < (?::date + 1)");
             args.add(to.toString());
+        }
+        if (actor != null && !actor.isBlank()) {
+            // Người thực hiện: tìm gần đúng theo email tài khoản (actor_name); "Hệ thống"/"system" = bản ghi do job nền tạo.
+            String a = actor.trim();
+            if (a.equalsIgnoreCase("Hệ thống") || a.equalsIgnoreCase("system")) {
+                where.append(" AND actor_account_id IS NULL");
+            } else {
+                where.append(" AND actor_name ILIKE ? ESCAPE '!'");
+                args.add("%" + a.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%");
+            }
         }
         int sz = Math.min(Math.max(size, 1), 200);
         Long total = jdbc.queryForObject("SELECT COUNT(*) FROM audit_log" + where, Long.class, args.toArray());
