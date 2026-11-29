@@ -32,6 +32,9 @@ export function ContractForm({ isOpen, mode = 'create', contract, employees = []
     if (form.contractType !== 'INDEFINITE' && !renew && !form.endDate) {
       return setError('Hợp đồng có thời hạn phải có ngày kết thúc.');
     }
+    if (form.baseSalary !== '' && !(Number(form.baseSalary) > 0)) {
+      return setError('Lương cơ bản phải lớn hơn 0.');
+    }
     setSaving(true);
     try {
       const salary = form.baseSalary === '' ? undefined : Number(form.baseSalary);
@@ -78,7 +81,7 @@ export function ContractForm({ isOpen, mode = 'create', contract, employees = []
           <InputField label="Ngày kết thúc" type="date" value={form.endDate} onChange={set('endDate')}
             helperText={form.contractType === 'INDEFINITE' ? 'Để trống với hợp đồng không xác định thời hạn.' : undefined} />
           {!renew && <InputField label="Ngày ký" type="date" value={form.signedDate} onChange={set('signedDate')} />}
-          <InputField label={renew ? 'Lương cơ bản mới (VND)' : 'Lương cơ bản (VND)'} type="number" min="0" step="1000"
+          <InputField label={renew ? 'Lương cơ bản mới (VND)' : 'Lương cơ bản (VND)'} type="number" min="1000" step="1000"
             value={form.baseSalary} onChange={set('baseSalary')} required={!renew}
             helperText={renew ? 'Bỏ trống nếu giữ nguyên mức lương hiện tại.' : undefined} />
         </div>

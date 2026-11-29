@@ -11,7 +11,8 @@ public final class Validate {
 
     private static final Pattern NATIONAL_ID = Pattern.compile("^(\\d{9}|\\d{12})$");
     private static final Pattern PHONE = Pattern.compile("^(0|\\+84)\\d{9,10}$");
-    private static final Pattern TAX_CODE = Pattern.compile("^\\d{10}(-\\d{3})?$");
+    /** MST 10 số, hoặc 13 số (viết liền hay dạng 10-3) — trùng quy tắc với frontend EmployeeRecordsPanel. */
+    private static final Pattern TAX_CODE = Pattern.compile("^(\\d{10}|\\d{13}|\\d{10}-\\d{3})$");
     private static final Pattern BANK_ACCOUNT = Pattern.compile("^\\d{6,20}$");
     /** Giới hạn số tiền một khoản (100 tỷ VND) để tránh tràn cột numeric và nhập nhầm số. */
     public static final BigDecimal MAX_AMOUNT = new BigDecimal("100000000000");
@@ -41,7 +42,7 @@ public final class Validate {
 
     public static void taxCode(String v) {
         if (!blank(v) && !TAX_CODE.matcher(v.trim()).matches()) {
-            throw BusinessException.unprocessable("VALIDATION_ERROR", "Mã số thuế phải gồm 10 chữ số (hoặc 10 số + '-' + 3 số)");
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Mã số thuế phải gồm 10 hoặc 13 chữ số");
         }
     }
 

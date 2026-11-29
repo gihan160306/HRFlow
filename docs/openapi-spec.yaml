@@ -7015,6 +7015,12 @@ paths:
         schema:
           type: string
           format: date
+      - name: actor
+        in: query
+        required: false
+        description: Người thực hiện — tìm gần đúng theo email tài khoản; "Hệ thống" lọc bản ghi do job nền tạo.
+        schema:
+          type: string
       - name: page
         in: query
         required: false

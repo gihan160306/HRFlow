@@ -227,9 +227,16 @@ public class ContractController {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Ngày chấm dứt không được trước ngày bắt đầu");
         }
         guard.assertOpen(r.terminationDate());
-        jdbc.update("UPDATE contract SET status = 'TERMINATED', termination_date = ?, termination_reason = ?, version = version + 1 WHERE id = ?",
-                r.terminationDate(), r.reason(), id);
-        audit.success("TERMINATE_CONTRACT", "contract", id, r.reason(), Map.of("status", c.get("status")), Map.of("status", "TERMINATED"));
+        // Ngày chấm dứt ở tương lai: chỉ ghi nhận ngày/lý do, hợp đồng giữ nguyên trạng thái tới ngày đó;
+        // refreshStatuses (gọi từ DailyJobs và khi truy vấn) sẽ chuyển sang TERMINATED khi tới hạn.
+        boolean effectiveNow = !r.terminationDate().isAfter(Vn.today());
+        jdbc.update("""
+                UPDATE contract SET status = CASE WHEN ? THEN 'TERMINATED' ELSE status END, termination_date = ?,
+                       termination_reason = ?, version = version + 1 WHERE id = ?
+                """, effectiveNow, r.terminationDate(), r.reason(), id);
+        audit.success("TERMINATE_CONTRACT", "contract", id, r.reason(), Map.of("status", c.get("status")),
+                Map.of("status", effectiveNow ? "TERMINATED" : String.valueOf(c.get("status")),
+                        "terminationDate", r.terminationDate().toString()));
         return Sql.one(jdbc, "Không tìm thấy hợp đồng", SELECT + " WHERE c.id = ?", id);
     }
 
@@ -246,7 +253,7 @@ public class ContractController {
         LocalDate oldEnd = (LocalDate) old.get("endDate");
         LocalDate start = oldEnd == null ? Vn.today() : oldEnd.plusDays(1);
         String type = r.contractType() == null ? (String) old.get("contractType") : r.contractType();
-        validate(type, start, r.endDate(), r.baseSalary() == null ? BigDecimal.ZERO : r.baseSalary());
+        validate(type, start, r.endDate(), r.baseSalary());
         String empStatus = jdbc.queryForObject("SELECT status FROM employee WHERE id = ?", String.class, employeeId);
         if ("TERMINATED".equals(empStatus)) {
             throw BusinessException.conflict("INVALID_STATE", "Nhân viên đã nghỉ việc, không gia hạn hợp đồng");
@@ -285,8 +292,9 @@ public class ContractController {
         if ("INDEFINITE".equals(type) && end != null) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Hợp đồng không xác định thời hạn không có ngày kết thúc");
         }
-        if (salary.signum() < 0) {
-            throw BusinessException.unprocessable("VALIDATION_ERROR", "Lương cơ bản không được âm");
+        // salary == null: gia hạn giữ nguyên lương hiện hành.
+        if (salary != null && salary.signum() <= 0) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Lương cơ bản phải lớn hơn 0");
         }
         com.hrflow.common.util.Validate.amount(salary, "Lương cơ bản");
     }

@@ -30,12 +30,12 @@ Công nghệ:
 
 | Thành phần | Công nghệ |
 |---|---|
-| Backend | Java 21, Spring Boot 3, Spring Security (JWT), JdbcTemplate, Flyway |
+| Backend | Java 21, Spring Boot 4.1.1, Spring Security (JWT), JdbcTemplate, Flyway (`V1`–`V28`) |
 | Database | PostgreSQL 16 (trigger khóa kỳ lương, ràng buộc hiệu lực theo ngày) |
 | Frontend | React 18, Vite 6, React Router 7, Tailwind CSS |
 | Job nền | `@Scheduled` trong backend: sinh phiếu lương PDF (30 giây/lần), bảo trì hằng ngày 00:05 (chốt nghỉ việc tới hạn, trạng thái hợp đồng, điều chuyển tương lai, cấp phép năm) |
 | PDF | Backend `SimplePdf` (phiếu lương lưu trữ) + `jspdf`/`html2canvas` ở trình duyệt (hợp đồng, phiếu lương in) |
-| Triển khai | Docker Compose: `db`, `backend`, `frontend` (nginx proxy `/api`), `mailpit` (profile dev) |
+| Triển khai | Docker Compose: `db`, `backend`, `frontend` (nginx proxy `/api`), `mailpit` (hộp thư giả cho demo) |
 
 ## Chạy trên máy
 
@@ -49,7 +49,7 @@ docker compose up -d --build
 | Dịch vụ | Địa chỉ |
 |---|---|
 | Web | `http://localhost:3000` (đổi bằng `FRONTEND_PORT`) |
-| API | `http://localhost:8000/api/v1` (đổi bằng `BACKEND_PORT`) |
+| API | `http://localhost:8000/api/v1` (đổi bằng `BACKEND_PORT`). Cổng này **chỉ mở trên máy chủ** (`127.0.0.1`); máy khác trong mạng gọi API qua web `http://<IP-máy>:3000/api/v1`. Cần mở ra ngoài thì đặt `BACKEND_BIND=0.0.0.0` |
 | Tài liệu API | `docs/openapi-spec.yaml`; Swagger UI `http://localhost:8000/swagger-ui.html` chỉ bật khi đặt `API_DOCS_ENABLED=true` |
 
 Nạp dữ liệu demo: tự động khi backend khởi động lần đầu (Flyway `V20`–`V26`): 100 nhân viên, tài khoản các vai trò, phòng ban,
@@ -60,6 +60,8 @@ Khi phát triển/demo dùng **Mailpit** (hộp thư giả, đã có trong `dock
 Dùng SMTP thật: đặt `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_STARTTLS`, `MAIL_FROM`. Người dùng tắt nhận email trong mục Thông báo.
 
 Bảo mật dữ liệu: CCCD và số tài khoản ngân hàng của nhân viên được **mã hóa AES-256-GCM** khi lưu CSDL (tự mã hóa dữ liệu cũ khi khởi động).
+
+Đăng nhập: khóa tạm tài khoản sau 5 lần sai và giới hạn 50 lần sai / 15 phút / IP. IP client chỉ được đọc từ header `X-Real-IP`/`X-Forwarded-For` khi request đi qua proxy tin cậy (`HRFLOW_TRUSTED_PROXIES`, mặc định loopback + dải nội bộ Docker), nên không thể giả IP để vượt giới hạn.
 Khi triển khai thật hãy đặt khóa riêng `APP_DATA_KEY` (Base64 của ≥ 32 byte ngẫu nhiên, `openssl rand -base64 48`); đổi khóa sẽ không đọc lại được dữ liệu cũ nên cần sao lưu khóa.
 
 Sao lưu / khôi phục dữ liệu:
@@ -103,9 +105,9 @@ docker compose down -v           # tắt và XÓA dữ liệu
 | `python test/regression/tN_*.py` (N = 1…8) | Bộ hồi quy mở rộng bằng Python (~880 ca): phân quyền, validate, luồng PTO/OT/lương, toàn vẹn CSDL, bảo mật, đồng thời, email, mã hóa. Ghi dữ liệu thật: sao lưu CSDL trước và khôi phục giữa các nhóm |
 | `cd frontend && npm run build && npm audit --omit=dev` | Build production và kiểm tra lỗ hổng thư viện |
 
-Báo cáo kiểm thử gần nhất: [docs/test_report_full_2026-11-29.md](docs/test_report_full_2026-11-29.md).
+Báo cáo kiểm thử gần nhất: [docs/test_report_final_2026-11-29.md](docs/test_report_final_2026-11-29.md) (lần 1, trước khi sửa: [docs/test_report_full_2026-11-29.md](docs/test_report_full_2026-11-29.md)). Tổng kết sản phẩm: [docs/bao_cao_tong_ket_HRFlow.md](docs/bao_cao_tong_ket_HRFlow.md).
 
-CI (GitHub Actions, `.github/workflows/ci.yml`) tự chạy build + unit test backend, build + audit frontend và build Docker image khi push/mở Pull Request vào `main`/`dev`; không merge nếu CI đỏ.
+CI (GitHub Actions, `.github/workflows/ci.yml`) tự chạy 4 job khi push/mở Pull Request vào `main`/`dev`: build + unit test backend, build + audit frontend, Playwright (API + UI) kèm kiểm tra độ phủ ≥ 60%, và build Docker image; không merge nếu CI đỏ.
 
 ## Quy trình Git
 
@@ -115,32 +117,34 @@ CI (GitHub Actions, `.github/workflows/ci.yml`) tự chạy build + unit test ba
 - Commit theo Conventional Commits: `feat(payroll): ...`, `fix(auth): ...`, `docs: ...`.
 - Không commit secret: `.env` đã được ignore.
 
-Chi tiết trong `CONTRIBUTING.md`.
 
 ## Tài liệu
 
 | File | Nội dung |
 |---|---|
 | [docs/SRS.md](docs/SRS.md) | Đặc tả yêu cầu phần mềm |
-| [docs/openapi-spec.yaml](docs/openapi-spec.yaml) | Hợp đồng API (OpenAPI 3.0.3) |
+| [docs/openapi-spec.yaml](docs/openapi-spec.yaml) | Hợp đồng API (OpenAPI 3.1.0, 142 đường dẫn / 174 thao tác) |
 | [docs/company_profile.md](docs/company_profile.md) | Hồ sơ công ty, cơ cấu, chính sách lương/phụ cấp, tuyến duyệt PTO/OT (baseline) |
 | [docs/permission_matrix.md](docs/permission_matrix.md) | Ma trận phân quyền vai trò × chức năng (baseline) |
 | [docs/payroll_rules.md](docs/payroll_rules.md) | Công thức lương, thuế, bảo hiểm, OT kèm ví dụ số (baseline) |
 | [docs/database_design.md](docs/database_design.md) | Thiết kế cơ sở dữ liệu |
-| `docs/ARCHITECTURE.md` | Kiến trúc và quyết định công nghệ |
-| `docs/TEST-PLAN.md` | Kế hoạch và kết quả kiểm thử |
-| `docs/RTM.md` | Ma trận truy vết FR → API → test |
-| `docs/DEPLOY.md` | Triển khai, backup/restore |
-| `docs/sprints/` | Backlog, kế hoạch và retrospective từng sprint |
+| [docs/database-outline.md](docs/database-outline.md) | Phác thảo CSDL ban đầu |
+| [docs/payroll_implementation.md](docs/payroll_implementation.md) | Ghi chú cài đặt engine lương |
+| [docs/uml/](docs/uml/) và [docs/architecture/](docs/architecture/) | Sơ đồ UML (use case, class, ERD, sequence, activity, state) và luồng nghiệp vụ |
+| [docs/test_report_final_2026-11-29.md](docs/test_report_final_2026-11-29.md) | Báo cáo kiểm thử cuối (bằng chứng ảnh trong `docs/evidence/`) |
+| [docs/bao_cao_tong_ket_HRFlow.md](docs/bao_cao_tong_ket_HRFlow.md) | Báo cáo tổng kết sản phẩm |
+| [docs/phan_cong_hoan_thien.md](docs/phan_cong_hoan_thien.md) | Phân công kiểm tra và hoàn thiện |
+| [HuongDanCaiDat.md](HuongDanCaiDat.md) | Hướng dẫn cài đặt và chạy trên máy thành viên |
 
 ## Cấu trúc thư mục
 
 ```
 Enterprise-HR-Payroll/
-├── .github/            # workflows CI, PR template, CODEOWNERS
-├── backend/            # API, service tính lương, worker
-├── frontend/           # giao diện web
-├── docker/             # Dockerfile từng dịch vụ
+├── .github/            # workflow CI (ci.yml)
+├── backend/            # API Spring Boot, service tính lương, job nền (có Dockerfile)
+├── frontend/           # giao diện React + nginx (có Dockerfile)
+├── e2e/                # kiểm thử Playwright (API + UI)
+├── test/               # kiểm thử hồi quy Python, kiosk
 ├── docs/               # tài liệu dự án
 ├── docker-compose.yml
 ├── .env.example
@@ -152,7 +156,7 @@ Enterprise-HR-Payroll/
 | MSSV | Họ tên | Phụ trách |
 |---|---|---|
 | 52400074 | Hồ Thị Gia Hân | `TODO` |
-| 52400266 | Đặng Minh Hiếu | `TODO` |
-| 52400267 | Trần Thị Lệ Hoa | `TODO` |
-| 52400292 | Nguyễn Hoàng Phương Ngân | `TODO` |
-| 52200021 | Hồ Vinh Quan | `TODO` |
+| 52400266 | Đặng Minh Hiếu | Phần lương (payroll, thu nhập khác, phiếu lương) |
+| 52400267 | Trần Thị Lệ Hoa | Cơ sở dữ liệu (migration, dữ liệu mẫu) |
+| 52400292 | Nguyễn Hoàng Phương Ngân | Giao diện (frontend) |
+| 52200021 | Hồ Vinh Quan | Kiểm thử (unit, hồi quy, CI) |

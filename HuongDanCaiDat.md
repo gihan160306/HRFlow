@@ -241,6 +241,11 @@ Theo cấu hình HRFlow hiện tại, các biến cần chú ý gồm:
 |---|---|
 | `DB_PASSWORD` | Mật khẩu database mà cấu hình Docker yêu cầu |
 | `APP_JWT_SECRET` | Khóa bí mật dùng để ký JWT theo cấu hình Spring Boot hiện tại |
+| `APP_DATA_KEY` (tùy chọn) | Khóa mã hóa CCCD/số tài khoản; để trống khi demo |
+| `FRONTEND_PORT`, `BACKEND_PORT` (tùy chọn) | Đổi cổng web (mặc định 3000) và API (mặc định 8000) |
+| `BACKEND_BIND` (tùy chọn) | Địa chỉ mở cổng backend, mặc định `127.0.0.1` (chỉ máy này) |
+| `HRFLOW_TRUSTED_PROXIES` (tùy chọn) | Proxy tin cậy để đọc IP thật cho giới hạn đăng nhập sai theo IP |
+| `API_DOCS_ENABLED` (tùy chọn) | Đặt `true` để bật Swagger UI |
 
 Tên biến phải khớp chính xác với cách khai báo trong `docker-compose.yml` và `application.yml`.
 
@@ -452,15 +457,17 @@ docker compose logs --tail=100 backend
 
 Lưu ý: health endpoint thành công không có nghĩa là mọi API nghiệp vụ đã hoạt động. Đây chỉ là một bước kiểm tra ban đầu.
 
+Cổng `8000` của backend chỉ mở trên chính máy chạy Docker (`127.0.0.1`). Từ máy khác (điện thoại, máy bạn cùng nhóm) hãy dùng địa chỉ web `http://<IP-máy>:3000`; nginx sẽ chuyển `/api` vào backend. Nếu thật sự cần gọi thẳng backend từ máy khác, đặt `BACKEND_BIND=0.0.0.0` trong `.env` rồi chạy lại `docker compose up -d`.
+
 ## Bước 13. Kiểm tra API documentation
 
-Nếu dự án đã bật Swagger UI, thử mở:
+Swagger UI mặc định **tắt**. Muốn dùng, đặt `API_DOCS_ENABLED=true` trong `.env`, chạy lại `docker compose up -d`, rồi mở:
 
 http://localhost:8000/swagger-ui/index.html
 
 Nếu trang Swagger mở được, kiểm tra các API được hiển thị.
 
-Nếu trả về `404`, không nhất thiết backend bị lỗi: Swagger có thể chưa được bật hoặc URL có thể khác với cấu hình hiện tại. Hãy kiểm tra tài liệu API của repository.
+Nếu trả về `404`, không nhất thiết backend bị lỗi: Swagger có thể chưa được bật. Hợp đồng API đầy đủ luôn có trong `docs/openapi-spec.yaml` (OpenAPI 3.1.0).
 
 ## Bước 14. Kiểm tra database
 
@@ -663,6 +670,8 @@ Các nguyên nhân có thể gồm:
 - URL API của frontend không đúng.
 - CORS chưa cho phép origin của frontend.
 - API trả về lỗi xác thực hoặc phân quyền.
+- Gọi thẳng `http://<IP-máy>:8000` từ máy khác: cổng backend chỉ mở trên `127.0.0.1`, hãy gọi qua `http://<IP-máy>:3000/api/v1`.
+- Nhận `429 TOO_MANY_ATTEMPTS` khi đăng nhập: đã sai quá 50 lần / 15 phút từ cùng IP; chờ hết thời gian hoặc khởi động lại backend (bộ đếm lưu trong bộ nhớ).
 - Database chưa sẵn sàng hoặc backend chưa kết nối được.
 
 Không nên kết luận mọi lỗi API đều do CORS. Hãy kiểm tra status code và log để xác định nguyên nhân.

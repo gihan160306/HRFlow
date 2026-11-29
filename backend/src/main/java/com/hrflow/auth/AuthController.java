@@ -35,7 +35,7 @@ public class AuthController {
 
     @PostMapping("/login")
     public Map<String, Object> login(@Valid @RequestBody LoginRequest r, jakarta.servlet.http.HttpServletRequest req) {
-        String ip = LoginRateLimiter.clientIp(req);
+        String ip = limiter.clientIp(req);
         limiter.check(ip);
         try {
             Map<String, Object> out = service.login(r.email().trim(), r.password());

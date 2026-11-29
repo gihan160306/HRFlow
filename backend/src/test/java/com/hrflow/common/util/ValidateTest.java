@@ -33,7 +33,10 @@ class ValidateTest {
     void taxCode() {
         assertDoesNotThrow(() -> Validate.taxCode("8123456789"));
         assertDoesNotThrow(() -> Validate.taxCode("0101234567-001"));
+        assertDoesNotThrow(() -> Validate.taxCode("0101234567001"));
         assertThrows(BusinessException.class, () -> Validate.taxCode("abc"));
+        assertThrows(BusinessException.class, () -> Validate.taxCode("01012345670"));
+        assertThrows(BusinessException.class, () -> Validate.taxCode("0101234567-01"));
     }
 
     @Test
