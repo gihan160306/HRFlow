@@ -6,7 +6,7 @@ không giữ dữ liệu giả.
 
 ## Công nghệ
 
-React 18 · Vite 6 · React Router 6 · Tailwind CSS · lucide-react (JavaScript/JSX).
+React 18 · Vite 6 · React Router 7 · Tailwind CSS · lucide-react (JavaScript/JSX).
 
 ## Chạy cục bộ
 
@@ -38,7 +38,7 @@ Mật khẩu `password123`. Email nhân viên = `<mã nhân viên viết thườ
 | Admin | `admin@hnqmedia.example` | Không có hồ sơ nhân viên, không có quyền payroll |
 | HR | `nv004@hnqmedia.example` | Grant payroll `VIEW`, `PREPARE` |
 | Manager (Giám đốc) | `nv001@hnqmedia.example` | Grant payroll `APPROVE` |
-| Manager (Finance) | `nv003@hnqmedia.example` | Grant payroll `LOCK` |
+| Manager (Finance) | `nv003@hnqmedia.example` | Grant payroll `VIEW` (đối soát, V25), `LOCK` |
 | Manager (Lead) | `nv008@hnqmedia.example` | Duyệt PTO/OT của team |
 | Employee | `nv009@hnqmedia.example` | |
 | Máy chấm công tại quầy | `kiosk.letan@hnqmedia.example` | Tài khoản thiết bị `KIOSK`, gắn điểm "Quầy lễ tân", chỉ vào được `/kiosk` |
@@ -68,7 +68,7 @@ Muốn trỏ dev server tới backend ở cổng khác: `VITE_PROXY_TARGET=http:
 | Máy chấm công tại quầy (tài khoản `KIOSK`, trang `/kiosk` toàn màn hình): camera quét QR → chụp ảnh → ghi công | `/kiosk/me`, `/kiosk/scan`, `/kiosk/punch` |
 | Nghỉ phép (xem trước, nháp/gửi, hủy, yêu cầu hủy, duyệt/từ chối) | `/leave-requests/*`, `/leave-balances/me` |
 | Tăng ca (lập/công bố/đóng lịch, đăng ký, duyệt) | `/ot-schedules`, `/ot-registrations` |
-| Kỳ lương (tạo, kiểm tra đầu vào, chốt công, tính, đối soát, duyệt, khóa, chi trả, CSV, nhật ký) | `/payroll/periods/*` |
+| Kỳ lương (tạo, kiểm tra đầu vào, chốt công, tính, đối soát, duyệt, khóa, chi trả, xuất Excel .xlsx/CSV, nhật ký) | `/payroll/periods/*` |
 | Phiếu lương cá nhân (xem/tải PDF) | `/payslips/me`, `/payslips/{id}/pdf` |
 | Tài khoản & phân quyền: tạo/khóa/mở khóa/đặt lại mật khẩu/đổi vai trò, đề nghị cấp tài khoản (HR gửi, Admin xử lý), cấp/thu hồi quyền payroll | `/accounts`, `/account-requests`, `/grants` |
 | Tuyến duyệt, khai báo người duyệt vắng mặt | `/approval-routes`, `/approver-unavailability` |

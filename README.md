@@ -73,7 +73,7 @@ docker compose exec -T db pg_restore -U hr_payroll -d hr_payroll --clean --if-ex
 docker compose start backend
 ```
 
-Tài khoản demo (mật khẩu `password123`; dữ liệu tạo bởi migration Flyway `V20`/`V21`):
+Tài khoản demo (mật khẩu `password123`; dữ liệu tạo bởi migration Flyway `V20`–`V22`):
 
 | Vai trò | Email | Ghi chú |
 |---|---|---|
@@ -83,6 +83,7 @@ Tài khoản demo (mật khẩu `password123`; dữ liệu tạo bởi migration
 | Manager (Finance) | `nv003@hnqmedia.example` | Grant payroll `VIEW` (đối soát, V25), `LOCK` |
 | Manager (Lead) | `nv008@hnqmedia.example` | Lead Content, duyệt PTO/OT của team |
 | Employee | `nv009@hnqmedia.example` | Nhân viên Content |
+| Máy chấm công tại quầy | `kiosk.letan@hnqmedia.example` | Tài khoản thiết bị `KIOSK` (V22), gắn điểm "Quầy lễ tân", chỉ vào được `/kiosk` |
 
 Quy ước: email nhân viên = `<mã nhân viên viết thường>@hnqmedia.example` (NV001 … NV100).
 
