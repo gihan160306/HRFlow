@@ -35,10 +35,12 @@ public class DailyJobs {
 
     private final JdbcTemplate jdbc;
     private final LeaveService leave;
+    private final com.hrflow.common.audit.NotificationService notifications;
 
-    public DailyJobs(JdbcTemplate jdbc, LeaveService leave) {
+    public DailyJobs(JdbcTemplate jdbc, LeaveService leave, com.hrflow.common.audit.NotificationService notifications) {
         this.jdbc = jdbc;
         this.leave = leave;
+        this.notifications = notifications;
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -94,6 +96,25 @@ public class DailyJobs {
                 leave.ensureBalance(id, today.getYear() + 1);
             }
         }
-        return "Nghỉ việc tới hạn: " + terminated + "; điều chuyển áp dụng: " + assigned + "; quỹ phép bảo đảm: " + balances;
+        // Cảnh báo HR (thông báo + email) một bản tổng hợp mỗi ngày về hợp đồng hết hạn trong 30 ngày tới
+        List<java.util.Map<String, Object>> expiringList = jdbc.queryForList("""
+                SELECT e.code, e.full_name, c.end_date FROM contract c JOIN employee e ON e.id = c.employee_id
+                WHERE c.status = 'ACTIVE' AND c.end_date BETWEEN current_date AND current_date + 30 AND e.status <> 'TERMINATED'
+                ORDER BY c.end_date, e.code
+                """);
+        int expiring = expiringList.size();
+        if (expiring > 0) {
+            StringBuilder names = new StringBuilder();
+            java.time.format.DateTimeFormatter dmy = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            for (int k = 0; k < Math.min(5, expiring); k++) {
+                java.util.Map<String, Object> c = expiringList.get(k);
+                names.append(k == 0 ? "" : "; ").append(c.get("code")).append(" ").append(c.get("full_name")).append(" (")
+                        .append(((java.sql.Date) c.get("end_date")).toLocalDate().format(dmy)).append(")");
+            }
+            notifications.toRole("HR", "CONTRACT_EXPIRING", "Hợp đồng sắp hết hạn",
+                    "Có " + expiring + " hợp đồng hết hạn trong 30 ngày tới: " + names + (expiring > 5 ? "; …" : ""),
+                    "/contracts", "contract-expiring:" + today);
+        }
+        return "Hợp đồng sắp hết hạn: " + expiring + "; nghỉ việc tới hạn: " + terminated + "; điều chuyển áp dụng: " + assigned + "; quỹ phép bảo đảm: " + balances;
     }
 }

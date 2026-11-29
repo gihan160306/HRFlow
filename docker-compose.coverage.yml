@@ -1,0 +1,13 @@
+# Đo độ phủ code (JaCoCo) khi chạy kiểm thử tích hợp trên backend thật.
+#   cd backend && ./mvnw -q dependency:copy -Dartifact=org.jacoco:org.jacoco.agent:0.8.14:jar:runtime -DoutputDirectory=target/jacoco-agent -Dmdep.stripVersion=true
+#   docker compose -f docker-compose.yml -f docker-compose.coverage.yml up -d --build
+#   ... chạy các bộ kiểm thử ...
+#   cd backend && ./mvnw -q jacoco:dump@dump-it jacoco:report@report-it     # kết quả: backend/target/site/jacoco-it/index.html
+services:
+  backend:
+    environment:
+      JAVA_TOOL_OPTIONS: "-javaagent:/jacoco/org.jacoco.agent-runtime.jar=output=tcpserver,address=*,port=6300,includes=com.hrflow.*"
+    volumes:
+      - ./backend/target/jacoco-agent:/jacoco:ro
+    ports:
+      - "6300:6300"

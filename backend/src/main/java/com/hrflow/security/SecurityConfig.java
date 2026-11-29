@@ -53,6 +53,13 @@ public class SecurityConfig {
                         // Máy chấm công tại quầy (tài khoản thiết bị KIOSK) chỉ gọi được nhóm /kiosk/** (PM-22 cho chiều ngược lại)
                         .requestMatchers("/api/v1/kiosk/**").hasRole("KIOSK")
                         .requestMatchers("/api/v1/auth/**").authenticated()
+                        // Từ chối sớm (trước cả bước kiểm tra dữ liệu): các thao tác ghi chỉ dành cho HR hoặc Admin.
+                        // Service vẫn kiểm tra lại quyền chi tiết (phòng thủ nhiều lớp).
+                        .requestMatchers(HttpMethod.POST, "/api/v1/employees", "/api/v1/departments", "/api/v1/contracts",
+                                "/api/v1/holidays", "/api/v1/attendance-points", "/api/v1/leave-balances/adjust",
+                                "/api/v1/income-items", "/api/v1/parameters", "/api/v1/tax-brackets").hasRole("HR")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/tax-brackets").hasRole("HR")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/accounts", "/api/v1/grants").hasRole("ADMIN")
                         // Mọi API khác: đã đăng nhập VÀ không phải KIOSK (PM-21)
                         .anyRequest().access(NOT_KIOSK))
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);

@@ -55,6 +55,13 @@ docker compose up -d --build
 Nạp dữ liệu demo: tự động khi backend khởi động lần đầu (Flyway `V20`–`V26`): 100 nhân viên, tài khoản các vai trò, phòng ban,
 biểu thuế, bảo hiểm, lịch lễ 2026–2027, lịch sử chấm công và 3 kỳ lương đã khóa (08–10/2026).
 
+Email: hệ thống gửi email (đơn nghỉ/OT được duyệt hoặc từ chối, phiếu lương mới, cảnh báo hợp đồng sắp hết hạn) qua hàng đợi `email_log`.
+Khi phát triển/demo dùng **Mailpit** (hộp thư giả, đã có trong `docker compose`): xem thư tại `http://localhost:8025`, không gửi ra ngoài.
+Dùng SMTP thật: đặt `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_STARTTLS`, `MAIL_FROM`. Người dùng tắt nhận email trong mục Thông báo.
+
+Bảo mật dữ liệu: CCCD và số tài khoản ngân hàng của nhân viên được **mã hóa AES-256-GCM** khi lưu CSDL (tự mã hóa dữ liệu cũ khi khởi động).
+Khi triển khai thật hãy đặt khóa riêng `APP_DATA_KEY` (Base64 của ≥ 32 byte ngẫu nhiên, `openssl rand -base64 48`); đổi khóa sẽ không đọc lại được dữ liệu cũ nên cần sao lưu khóa.
+
 Sao lưu / khôi phục dữ liệu:
 
 ```bash
@@ -89,9 +96,11 @@ docker compose down -v           # tắt và XÓA dữ liệu
 
 | Lệnh | Phạm vi |
 |---|---|
-| `cd backend && ./mvnw test` | Unit test engine lương, thuế, bảo hiểm, OT, chấm công, khấu trừ |
+| `cd backend && ./mvnw test` | Unit test engine lương, thuế, bảo hiểm, OT, chấm công, khấu trừ, phép năm, mã hóa, email (kèm báo cáo độ phủ JaCoCo tại `backend/target/site/jacoco`) |
+| `cd e2e && npm ci && npx playwright install chromium && npx playwright test` | **Playwright**: kiểm thử tích hợp API (xác thực, ma trận phân quyền, nhân sự, nghỉ phép, OT, lương, email, mã hóa) và giao diện (đăng nhập, phân quyền menu, form, mobile). Chạy trên hệ thống đang chạy (`docker compose up`); biến `BASE_URL`, `BACKEND_URL`, `MAILPIT_URL` |
+| Độ phủ code (unit + tích hợp) | Dựng bằng `docker compose -f docker-compose.yml -f docker-compose.coverage.yml up -d --build`, chạy Playwright, rồi `cd backend && ./mvnw jacoco:dump@dump-it jacoco:merge@merge-all jacoco:report@report-all jacoco:check@check-all` (ngưỡng tối thiểu 60% dòng code; trước bước `report` cần giải nén `BOOT-INF/classes` từ `/app/app.jar` trong container vào `backend/target/classes` — xem `.github/workflows/ci.yml`). Kết quả đo ngày 29/11/2026: **90,3%** dòng code |
 | `python test/kiosk_attendance_api_test.py` | Kiểm thử API chấm công tại quầy (cần backend đang chạy, `HRFLOW_API=http://localhost:8000/api/v1`) |
-| `python test/regression/run_all.py` | Bộ hồi quy API toàn hệ thống (phân quyền, validate, luồng PTO/OT/lương). Ghi dữ liệu thật: sao lưu CSDL trước khi chạy |
+| `python test/regression/tN_*.py` (N = 1…8) | Bộ hồi quy mở rộng bằng Python (~880 ca): phân quyền, validate, luồng PTO/OT/lương, toàn vẹn CSDL, bảo mật, đồng thời, email, mã hóa. Ghi dữ liệu thật: sao lưu CSDL trước và khôi phục giữa các nhóm |
 | `cd frontend && npm run build && npm audit --omit=dev` | Build production và kiểm tra lỗ hổng thư viện |
 
 Báo cáo kiểm thử gần nhất: [docs/test_report_full_2026-11-29.md](docs/test_report_full_2026-11-29.md).

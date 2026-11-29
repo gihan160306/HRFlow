@@ -1,0 +1,16 @@
+{
+  "name": "hrflow-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Kiểm thử tích hợp (API) và giao diện (E2E) cho HRFlow bằng Playwright",
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:ui": "playwright test --project=ui",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "@types/node": "^22.10.1"
+  }
+}

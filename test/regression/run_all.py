@@ -4,7 +4,8 @@
 
 CẢNH BÁO: các kịch bản ghi dữ liệu thật (nhân viên, hợp đồng, đơn nghỉ, OT, kỳ lương thử 07/2026...).
 Chỉ chạy trên CSDL thử nghiệm; sao lưu trước và khôi phục sau (xem README, mục sao lưu/khôi phục).
-Kịch bản t4 cần quyền chạy psql vào container DB (biến HRFLOW_PSQL).
+Kịch bản t4, t6, t7 cần quyền chạy psql vào container DB (biến HRFLOW_PSQL).
+Các nhóm dùng chung dữ liệu nên nên chạy trên CSDL sạch: đặt HRFLOW_RESTORE_CMD (lệnh khôi phục bản sao lưu) để chạy trước mỗi nhóm.
 """
 import json
 import os
@@ -12,8 +13,8 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SUITES = ['t1_auth', 't2_hr', 't3_ops', 't4_payroll', 't5_income']
-TAGS = {'t1_auth': 'auth', 't2_hr': 'hr', 't3_ops': 'ops', 't4_payroll': 'payroll', 't5_income': 'income'}
+SUITES = ['t1_auth', 't2_hr', 't3_ops', 't4_payroll', 't5_income', 't6_integrity_security', 't7_flows', 't8_email_crypto']
+TAGS = {'t1_auth': 'auth', 't2_hr': 'hr', 't3_ops': 'ops', 't4_payroll': 'payroll', 't5_income': 'income', 't6_integrity_security': 'integrity', 't7_flows': 'flows', 't8_email_crypto': 'email_crypto'}
 
 
 def main():

@@ -168,6 +168,8 @@ public class LeaveService {
         long emp = ((Number) r.get("employeeId")).longValue();
         LocalDate start = (LocalDate) r.get("startDate");
         LocalDate end = (LocalDate) r.get("endDate");
+        // Khóa dòng nhân viên để các lần gửi đồng thời của cùng người được xử lý tuần tự (tránh hai đơn trùng ngày cùng PENDING).
+        jdbc.queryForList("SELECT id FROM employee WHERE id = ? FOR UPDATE", emp);
         guard.assertOpen(start, end);
         Map<String, Object> type = jdbc.queryForMap("SELECT deduct_balance, requires_evidence FROM leave_type WHERE id = ?", r.get("leaveTypeId"));
         if (Boolean.TRUE.equals(type.get("requires_evidence")) && (r.get("evidence") == null || ((String) r.get("evidence")).isBlank())) {
@@ -626,6 +628,10 @@ public class LeaveService {
     public Map<String, Object> adjustBalanceFor(long employeeId, int year, BigDecimal delta, String reason) {
         Principals.requireRole("HR");
         com.hrflow.common.util.Validate.year(year);
+        Integer exists = jdbc.queryForObject("SELECT COUNT(*) FROM employee WHERE id = ?", Integer.class, employeeId);
+        if (exists == null || exists == 0) {
+            throw new ResourceNotFoundException("Không tìm thấy nhân viên");
+        }
         Long id = ensureBalance(employeeId, year);
         if (id == null) {
             id = balanceId(employeeId, year, true);
