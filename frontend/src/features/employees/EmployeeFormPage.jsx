@@ -69,7 +69,7 @@ export function EmployeeFormPage() {
     if (!form.fullName.trim()) fe.fullName = 'Bắt buộc nhập họ tên';
     if (!isEdit && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.workEmail.trim())) fe.workEmail = 'Email công việc không hợp lệ';
     if (form.personalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.personalEmail.trim())) fe.personalEmail = 'Email cá nhân không hợp lệ';
-    if (form.phone && !/^(0|\+84)\d{9,10}$/.test(digits(form.phone))) fe.phone = 'Số điện thoại không hợp lệ (vd. 0901234567)';
+    if (form.phone && !/^(?:0\d{9}|\+84\d{9})$/.test(digits(form.phone))) fe.phone = 'Số điện thoại không hợp lệ (vd. 0901234567)';
     if (form.nationalId && !/^(\d{9}|\d{12})$/.test(form.nationalId.trim())) fe.nationalId = 'CCCD gồm 12 chữ số (CMND cũ 9 số)';
     if (form.bankAccountNo && !/^\d{6,20}$/.test(digits(form.bankAccountNo))) fe.bankAccountNo = 'Số tài khoản chỉ gồm 6–20 chữ số';
     if (!isEdit) {

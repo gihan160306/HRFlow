@@ -324,6 +324,11 @@ public class EmployeeRecordsService {
         if (!RESIDENCY.contains(residency) || !TAX_METHOD.contains(method) || !STATUS.contains(status)) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Hồ sơ thuế không hợp lệ");
         }
+        // BUG-12: MST cá nhân 10 số hoặc đơn vị phụ thuộc 13 số (chấp nhận dấu gạch giữa 10-3).
+        if (taxCode != null && !taxCode.isBlank()
+                && !taxCode.trim().matches("(?:[0-9]{10}|[0-9]{13}|[0-9]{10}-[0-9]{3})")) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Mã số thuế phải gồm 10 hoặc 13 chữ số");
+        }
         com.hrflow.common.util.Validate.taxCode(taxCode);
         boolean commit = commitment08 != null && commitment08;
         if (commit && (commitmentDocRef == null || commitmentDocRef.isBlank())) {

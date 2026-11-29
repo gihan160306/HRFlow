@@ -210,6 +210,7 @@ public class EmployeeService {
     @Transactional
     public Map<String, Object> updateMyProfile(String phone, String personalEmail, String address) {
         long id = Principals.employeeId();
+        validateBug12Phone(phone);
         Validate.phone(phone);
         if (address != null && address.length() > 500) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Địa chỉ tối đa 500 ký tự");
@@ -244,6 +245,8 @@ public class EmployeeService {
             throw BusinessException.unprocessable("WAGE_REGION_REQUIRED",
                     "Phải xác định vùng lương tối thiểu theo nơi làm việc (OPEN-01), không mặc định theo tên thành phố");
         }
+        validateBug12NationalId(c.nationalId());
+        validateBug12Phone(c.phone());
         Validate.nationalId(c.nationalId());
         Validate.phone(c.phone());
         Validate.bankAccount(c.bankAccountNo());
@@ -303,6 +306,8 @@ public class EmployeeService {
         if (c.wageRegion() != null && !REGIONS.contains(c.wageRegion())) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Vùng lương không hợp lệ");
         }
+        validateBug12NationalId(c.nationalId());
+        validateBug12Phone(c.phone());
         Validate.nationalId(c.nationalId());
         Validate.phone(c.phone());
         Validate.bankAccount(c.bankAccountNo());
@@ -454,6 +459,22 @@ public class EmployeeService {
             }
             if ("TERMINATED".equals(st)) {
                 throw BusinessException.unprocessable("VALIDATION_ERROR", "Quản lý trực tiếp đã nghỉ việc");
+            }
+        }
+    }
+
+    /** BUG-12: Xác thực định dạng ngay tại Backend, kể cả khi gọi API trực tiếp. */
+    private static void validateBug12NationalId(String value) {
+        if (value != null && !value.isBlank() && !value.trim().matches("(?:[0-9]{9}|[0-9]{12})")) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "CCCD phải có 12 chữ số hoặc CMND cũ phải có 9 chữ số");
+        }
+    }
+
+    private static void validateBug12Phone(String value) {
+        if (value != null && !value.isBlank()) {
+            String normalized = value.trim().replaceAll("[\\s.]", "");
+            if (!normalized.matches("(?:0[0-9]{9}|\\+84[0-9]{9})")) {
+                throw BusinessException.unprocessable("VALIDATION_ERROR", "Số điện thoại phải có 10 chữ số bắt đầu bằng 0 hoặc +84 và 9 chữ số");
             }
         }
     }
