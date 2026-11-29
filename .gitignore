@@ -37,3 +37,6 @@ tmp/
 # --- Frontend (Dự phòng nếu sau này có tích hợp) ---
 node_modules/
 dist/
+# Kết quả chạy bộ kiểm thử hồi quy
+test/regression/res_*.json
+test/regression/__pycache__/
