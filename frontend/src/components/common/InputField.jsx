@@ -43,6 +43,8 @@ export const InputField = forwardRef(function InputField(
           <DateInput
             ref={ref}
             id={inputId}
+            required={required}
+            aria-invalid={error ? true : undefined}
             className={`${inputClass} ${Icon ? 'pl-10' : 'pl-3.5'}`}
             {...props}
           />
@@ -50,6 +52,8 @@ export const InputField = forwardRef(function InputField(
           <input
             ref={ref}
             id={inputId}
+            required={required}
+            aria-invalid={error ? true : undefined}
             className={`${inputClass} ${Icon ? 'pl-10' : 'pl-3.5'} pr-3.5`}
             {...props}
           />

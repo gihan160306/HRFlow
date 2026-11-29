@@ -66,6 +66,16 @@ export function DashboardPage() {
       {loading && <Loading message="Đang tải tổng quan..." />}
       {error && <ErrorMessage message={error.message} onRetry={reload} />}
 
+      {s?.missingHolidayYear && (
+        <button
+          type="button"
+          onClick={() => navigate('/catalog')}
+          className="w-full text-left rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 hover:bg-amber-100"
+        >
+          <b>Chưa có lịch nghỉ lễ năm {s.missingHolidayYear}.</b> Hãy nhập lịch lễ để hệ thống tính đúng ngày công, nghỉ phép và OT ngày lễ.
+        </button>
+      )}
+
       {cards.length > 0 && (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           {cards.map((c) => (

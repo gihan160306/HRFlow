@@ -49,6 +49,7 @@ const NAV_GROUPS = [
     items: [
       { path: '/attendance', label: 'Chấm công', icon: Clock, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
       { path: '/leave', label: 'Nghỉ phép', icon: CalendarDays, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
+      { path: '/leave/balances', label: 'Quỹ phép nhân viên', icon: CalendarDays, roles: ['HR'] },
       { path: '/overtime', label: 'Tăng ca (OT)', icon: Zap, roles: ['HR', 'MANAGER', 'EMPLOYEE'] },
     ],
   },
@@ -188,6 +189,7 @@ export function Sidebar({ isOpen, onClose }) {
                             className={({ isActive }) =>
                               `flex items-center rounded-xl px-3 py-2 text-[13px] font-semibold transition-all ${
                                 isActive && !(item.path === '/payroll' && pathname.startsWith('/payroll/settings'))
+                                  && !(item.path === '/leave' && pathname.startsWith('/leave/balances'))
                                   ? 'bg-blue-600 text-white shadow-sm shadow-blue-500/20'
                                   : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900'
                               }`
