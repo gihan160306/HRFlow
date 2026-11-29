@@ -9,7 +9,7 @@ class AttendancePoint {
 }
 class KioskAccount <<UserAccount role KIOSK>> {
   +email: String
-  +status: ACTIVE | LOCKED
+  +status: ACTIVE | LOCKED | DISABLED
 }
 class EmployeeQrToken {
   +nonce: String
@@ -28,22 +28,24 @@ class AttendanceRecord {
   +workedMinutes: int
   +lateMinutes: int
   +earlyMinutes: int
-  +status: VALID | NEEDS_REVIEW
+  +status: VALID | NEEDS_REVIEW\n| CONFIRMED | ABSENT_CONFIRMED
 }
 class AttendancePhoto {
-  +mime: String
-  +size: int
+  +mimeType: String
+  +sizeBytes: int, tối đa 200 KB
+  +capturedBy: Long – tài khoản KIOSK
 }
 class KioskService {
   +scan(kiosk, qrPayload): ScanResult
   +punch(kiosk, scanId, photo): AttendanceRecord
 }
 class AttendanceCalc <<pure>> {
-  +calculate(schedule, in, out): Result
+  +{static} compute(plan, in, out, method, today): Result
 }
 class LeaveType {
   +name: String
-  +deductsBalance: boolean
+  +paid: boolean
+  +deductBalance: boolean
 }
 class LeaveRequest {
   +startDate: LocalDate

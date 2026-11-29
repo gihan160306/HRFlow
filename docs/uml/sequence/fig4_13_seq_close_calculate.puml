@@ -1,7 +1,11 @@
 @startuml fig4_13_seq_close_calculate
 !include _style.puml
 skinparam maxMessageSize 140
-skinparam ParticipantPadding 8
+<style>
+participant {
+  Padding 8
+}
+</style>
 skinparam responseMessageBelowArrow true
 autonumber
 actor "HR\n(grant PREPARE)" as HR
