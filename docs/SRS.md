@@ -889,7 +889,7 @@ Payable = Net_entitlement − Advance_recovery + Reimbursements
 | Tác nhân | HR quản lý; Employee xem số dư của mình; Manager xem team |
 | Ưu tiên | MVP (phép năm); các loại khác Mở rộng |
 
-1. Quỹ phép năm: 12 ngày/năm khi đủ 12 tháng trong điều kiện bình thường; chưa đủ năm tính tỷ lệ theo thời gian và quy định áp dụng. Lưu theo ngày hoặc quy đổi giờ theo lịch của từng người; hỗ trợ 0,5 ngày, 1 ngày, nhiều ngày.
+1. Quỹ phép năm: 12 ngày/năm khi đủ 12 tháng trong điều kiện bình thường, cộng thêm 1 ngày cho mỗi đủ 5 năm thâm niên (BLLĐ 2019 Điều 113, 114); hệ thống tự cấp quỹ phép đầu năm bằng tác vụ hằng ngày; chưa đủ năm tính tỷ lệ theo thời gian và quy định áp dụng. Lưu theo ngày hoặc quy đổi giờ theo lịch của từng người; hỗ trợ 0,5 ngày, 1 ngày, nhiều ngày.
 2. Số dư gồm: đầu kỳ, phát sinh, đã dùng, còn lại, lịch sử điều chỉnh (có người, lý do).
 3. Kiểm tra số dư và đơn đã duyệt để ngăn dùng trùng; không cho số dư âm theo chính sách thông thường.
 4. Chỉ trừ quỹ khi đơn phép năm được duyệt; nghỉ việc riêng hưởng lương, lễ/Tết không trừ phép năm; nghỉ ốm/thai sản phân loại theo chế độ, không mặc định là phép năm hay không lương; nghỉ vào ngày không phải ngày làm việc theo lịch không trừ.
@@ -1059,8 +1059,8 @@ Các ngưỡng là mục tiêu kiểm thử của đồ án, không phải SLA t
 
 ## 6.1. NFR-01 – Bảo mật và xác thực
 1. Mật khẩu băm bằng BCrypt hoặc tương đương; không lưu dạng rõ; không log.
-2. **Chính sách mật khẩu:** độ dài tối thiểu 10 ký tự, có chữ và số; không trùng 3 mật khẩu gần nhất; buộc đổi mật khẩu khởi tạo lần đầu; (các ngưỡng là cấu hình).
-3. **Khóa tạm** tài khoản sau 5 lần đăng nhập sai liên tiếp trong khoảng cấu hình; mở theo thời gian hoặc do Admin. Bổ sung **giới hạn theo IP**: tối đa 50 lần sai / 15 phút / IP (trả `429`), đăng nhập đúng không xóa bộ đếm. IP client chỉ lấy từ `X-Real-IP`/`X-Forwarded-For` khi kết nối đến từ proxy tin cậy (`HRFLOW_TRUSTED_PROXIES`, mặc định loopback và dải mạng nội bộ Docker); `X-Forwarded-For` được đọc từ phải sang trái. Cổng backend chỉ mở trên `127.0.0.1`, truy cập từ máy khác đi qua nginx.
+2. **Chính sách mật khẩu:** độ dài tối thiểu 10 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt; không trùng 3 mật khẩu gần nhất; buộc đổi mật khẩu khởi tạo lần đầu; (các ngưỡng là cấu hình).
+3. **Khóa tạm** tài khoản 15 phút sau 5 lần đăng nhập sai liên tiếp; mở theo thời gian hoặc do Admin. Bổ sung **giới hạn theo IP**: tối đa 50 lần sai / 15 phút / IP (trả `429`), đăng nhập đúng không xóa bộ đếm. IP client chỉ lấy từ `X-Real-IP`/`X-Forwarded-For` khi kết nối đến từ proxy tin cậy (`HRFLOW_TRUSTED_PROXIES`, mặc định loopback và dải mạng nội bộ Docker); `X-Forwarded-For` được đọc từ phải sang trái. Cổng backend chỉ mở trên `127.0.0.1`, truy cập từ máy khác đi qua nginx.
 4. **Token/phiên:** access token hạn ngắn (mặc định ≤ 60 phút), cơ chế làm mới/thu hồi khi đăng xuất, khóa tài khoản hoặc đổi mật khẩu; token kiểm tra hạn và trạng thái tài khoản mỗi request. Ngoại lệ duy nhất: tài khoản thiết bị `KIOSK` được cấp phiên dài hơn (mặc định ≤ 12 giờ, cấu hình) nhưng chỉ dùng được chức năng chấm công tại quầy và vẫn bị thu hồi ngay khi khóa tài khoản.
 5. **Dữ liệu nhạy cảm** (định danh, mã số thuế, tài khoản ngân hàng, ảnh minh chứng chấm công): mã hóa hoặc bảo vệ ở lớp lưu trữ theo thiết kế; che một phần khi hiển thị nếu không cần đủ; chỉ trả trong phạm vi quyền. Tuân thủ nguyên tắc tối thiểu hóa dữ liệu; nếu dùng ngoài đồ án phải rà soát quy định bảo vệ dữ liệu cá nhân hiện hành.
 6. HTTPS/TLS khi truy cập qua mạng; không tuyên bố phiên bản TLS khi chưa cấu hình và xác minh.

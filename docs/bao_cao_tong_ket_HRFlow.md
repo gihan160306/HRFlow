@@ -21,7 +21,7 @@ HRFlow quản lý toàn bộ vòng đời nhân sự và tính lương cho doanh
 |---|---|
 | Nhân sự | Hồ sơ, phòng ban, chức danh, hợp đồng (cảnh báo sắp hết hạn), nghỉ việc |
 | Chấm công | Chấm công bằng QR/kiosk, điều chỉnh công, lịch làm việc |
-| Nghỉ phép | Quỹ phép tự cấp (12 ngày + 1 ngày mỗi 5 năm), đơn nghỉ, duyệt nhiều cấp, điều chỉnh quỹ phép |
+| Nghỉ phép | Quỹ phép tự cấp (12 ngày + 1 ngày mỗi 5 năm), đơn nghỉ, duyệt một cấp theo tuyến (có người dự phòng), điều chỉnh quỹ phép |
 | Tăng ca | Đăng ký, duyệt, tính OT theo hệ số |
 | Lương | Kỳ lương, bảng lương chi tiết 39 cột, thuế TNCN, BHXH/BHYT/BHTN, phụ cấp, thu nhập khác, khóa kỳ, mở lại kỳ |
 | Xuất file | Excel (.xlsx) bảng lương và báo cáo, CSV có BOM tiếng Việt |
@@ -34,8 +34,8 @@ HRFlow quản lý toàn bộ vòng đời nhân sự và tính lương cho doanh
 | Loại kiểm thử | Số ca | Kết quả |
 |---|---|---|
 | Unit test (JUnit) | 57 | 57 đạt (chạy lại 29/11 sau đợt sửa 5 lỗi còn lại) |
-| Playwright – API | 313 | 313 đạt |
-| Playwright – giao diện (Chromium) | 44 | 44 đạt |
+| Playwright – API | 313 | 313 đạt (CI #67, sau đợt sửa) |
+| Playwright – giao diện (Chromium) | 44 | 44 đạt (CI #67, sau đợt sửa) |
 | Bộ hồi quy Python mở rộng (t1–t8) | 877 | 877 đạt |
 | Độ phủ code (JaCoCo, gộp tích hợp) | – | 90,3% dòng code (yêu cầu ≥ 60%) |
 | OpenAPI 3.1 | – | Hợp lệ (openapi-spec-validator) |
@@ -43,11 +43,11 @@ HRFlow quản lý toàn bộ vòng đời nhân sự và tính lương cho doanh
 
 Chi tiết từng ca: `docs/test_report_final_2026-11-29.md`.
 
-> Sau khi sửa 5 lỗi còn lại (Mục 4.1), unit test và build frontend đã chạy lại và đạt. Playwright, bộ hồi quy Python và đo độ phủ cần chạy lại trên Docker để xác nhận; số liệu ở bảng trên (trừ unit test) là của lần chạy trước đợt sửa.
+> Sau khi sửa 5 lỗi còn lại (Mục 4.1): unit test, build frontend và Playwright (357/357, CI #67) đã chạy lại và đạt. Bộ hồi quy Python và số đo độ phủ 90,3% là của lần chạy trước đợt sửa; CI #67 vẫn đạt ngưỡng độ phủ ≥ 60%.
 
 Phân bố bộ Python: xác thực 51, nhân sự 125, vận hành 89, lương 72, thu nhập khác 16, toàn vẹn và bảo mật 143, luồng nghiệp vụ 338, email và mã hóa 43.
 
-CI GitHub Actions (lần chạy #64): 4/4 job đạt – Backend, Frontend, Playwright (API + UI, kiểm tra độ phủ ≥ 60%), Docker build.
+CI GitHub Actions (lần chạy #67, commit `076ed91`): 4/4 job đạt – Backend, Frontend, Playwright (API + UI, kiểm tra độ phủ ≥ 60%), Docker build.
 
 ## 4. Các lỗi và cải tiến đã xử lý trong đợt này
 
@@ -61,6 +61,7 @@ CI GitHub Actions (lần chạy #64): 4/4 job đạt – Backend, Frontend, Play
 | CSV tiếng Việt lỗi font, cần Excel | Xuất .xlsx thật, CSV thêm BOM |
 | Docker build lỗi trên GitHub (thiếu quyền chạy `mvnw`) | Cấp quyền thực thi trong Dockerfile |
 | Báo cáo độ phủ sai (29%) do lệch class | Đối chiếu với đúng class trong container, đo lại được 90,3% |
+| CI #66 đỏ: test email EM-11..14 hết thời gian chờ vì ~290 email phiếu lương demo xếp hàng trước | Test chờ hàng đợi email gửi hết trước khi chạy; CI #67 xanh |
 
 ### 4.1. Năm lỗi còn lại sau kiểm thử (đã sửa)
 

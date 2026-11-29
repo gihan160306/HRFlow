@@ -21,7 +21,7 @@ Web đã khá đầy đủ, ước chừng **85–90%**. Đã có:
 - Chấm công, nghỉ phép, làm thêm giờ (OT).
 - Tính lương, duyệt lương, khóa kỳ lương, phiếu lương (xem và tải PDF).
 - Thông báo, nhật ký hệ thống, báo cáo cơ bản.
-- 21 file migration cơ sở dữ liệu, có sẵn dữ liệu mẫu 100 nhân viên.
+- 28 file migration cơ sở dữ liệu (`V1`–`V28`), có sẵn dữ liệu mẫu 100 nhân viên.
 
 **Đã kiểm tra:** giao diện build được, 23 bài test hiện có đều chạy qua.
 
@@ -52,7 +52,7 @@ Web đã khá đầy đủ, ước chừng **85–90%**. Đã có:
    - **Commit nhỏ và thường xuyên**, mỗi commit một việc, viết tin nhắn commit rõ ràng (ví dụ: `fix: sửa tính OT ngày lễ`).
    - **Push ngay sau khi commit** và trước khi push luôn `git pull` lại. Nếu bị xung đột (conflict) thì dừng lại, đừng tự ép đẩy lên.
    - **Không dùng** `git push --force` và không xóa lịch sử commit.
-2. **Không sửa các file migration cũ** (từ `V1` đến `V21`). Nếu cần đổi cơ sở dữ liệu, tạo file mới (`V22__...`) và báo GiHan trước.
+2. **Không sửa các file migration cũ** (từ `V1` đến `V28`). Nếu cần đổi cơ sở dữ liệu, tạo file mới (`V29__...`) và báo GiHan trước.
 3. **Ghi lỗi vào file chung `docs/bug_log.md`.** Mỗi lỗi ghi: mã lỗi, mô tả, cách làm ra lỗi, ai tìm thấy, ai sửa, đã sửa chưa. **Thấy lỗi ở phần của bạn khác thì ghi vào đây, đừng tự sửa code của họ.**
 4. **Nghiệp vụ phải theo 3 tài liệu đã chốt:**
    - `docs/company_profile.md` (hồ sơ công ty)

@@ -232,7 +232,7 @@ HNQ Media đặt **máy chấm công tại quầy lễ tân** (điểm chấm c�
 
 ### 6.2. Chính sách phép năm
 
-- Nhân viên làm đủ 12 tháng trong điều kiện bình thường được **12 ngày phép năm**; làm chưa đủ năm tính tỷ lệ theo thời gian và quy định áp dụng.
+- Nhân viên làm đủ 12 tháng trong điều kiện bình thường được **12 ngày phép năm**, cộng thêm **1 ngày cho mỗi đủ 5 năm thâm niên**; làm chưa đủ năm tính tỷ lệ theo thời gian và quy định áp dụng.
 - Quỹ phép được theo dõi theo ngày hoặc quy đổi giờ tương ứng với lịch làm việc của từng người. Hỗ trợ nghỉ **0,5 ngày**, **1 ngày** hoặc nhiều ngày liên tục.
 - Hệ thống kiểm tra số phép còn lại và các đơn đã được duyệt để ngăn sử dụng trùng. Không cho số dư âm theo chính sách nội bộ thông thường.
 - Nghỉ vào ngày không phải ngày làm việc theo lịch không bị trừ phép năm.

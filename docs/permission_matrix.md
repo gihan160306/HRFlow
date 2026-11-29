@@ -111,7 +111,7 @@ Chỉ doanh thu dịch vụ đã nghiệm thu và thực nhận, sau chiết kh�
 | Tạo kỳ lương | — | — | `PREPARE` | — | Kỳ mới ở trạng thái `DRAFT` |
 | Chuẩn bị/kiểm tra đầu vào và tính lương | — | — | `PREPARE` | — | Nguồn công, phép, OT, phụ cấp, KPI/hoa hồng phải được xác nhận; lỗi dữ liệu không được âm thầm đổi thành 0 |
 | Xem bảng lương chi tiết toàn kỳ | — | — | `VIEW` theo nhiệm vụ | — mặc định | Cần grant `VIEW`; chỉ xem trường cần thiết cho nhiệm vụ |
-| Đối soát tài chính | — | Finance Manager theo nhiệm vụ | HR phối hợp theo nhiệm vụ | — | Finance Manager mang role Manager; đối soát không đồng nghĩa với `APPROVE`/`LOCK` |
+| Đối soát tài chính | — | Finance Manager theo nhiệm vụ (grant `VIEW`) | HR phối hợp theo nhiệm vụ | — | Finance Manager mang role Manager; đối soát không đồng nghĩa với `APPROVE`/`LOCK` |
 | Phê duyệt bảng lương | — | Director có `APPROVE` được cấp riêng | — mặc định | — mặc định | Giám đốc phê duyệt sau đối soát; không cấp chung cho role Manager; áp dụng kiểm soát xung đột lợi ích |
 | Khóa kỳ lương | — | Finance Manager có `LOCK` được cấp riêng | — mặc định | — mặc định | Finance Manager khóa sau phê duyệt; `LOCK` độc lập với `APPROVE` |
 | Tạo đề xuất adjustment sau khóa | — | — | `PREPARE` | — | Có kỳ gốc, lý do, chứng từ, nguồn và liên kết đến kỳ chi trả; không sửa kỳ đã khóa |

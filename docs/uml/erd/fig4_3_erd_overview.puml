@@ -67,9 +67,10 @@ package "Nhóm G – Tham số & kỳ lương (9)" #FCE4EC {
   entity payslip
   entity payroll_audit
 }
-package "Nhóm H – Thông báo, audit & tác vụ nền (6)" #ECEFF1 {
+package "Nhóm H – Thông báo, audit & tác vụ nền (7)" #ECEFF1 {
   entity notification
   entity notification_preference
+  entity email_log
   entity approval_log
   entity audit_log
   entity background_job

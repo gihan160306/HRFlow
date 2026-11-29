@@ -6,6 +6,7 @@
 > Bản 3.4: bỏ trạng thái `CONFLICT_HOLD` (kỳ có lương Director giữ `CALCULATED`, chặn `APPROVE` tới khi có quyết định xử lý xung đột được HNQ xác nhận – OPEN-05); bỏ cột `conflict_approver_account_id`; bỏ mặc định `REGION_I` của `employee.wage_region` (OPEN-01); đánh dấu bảng QR/ảnh là mở rộng; thống nhất kiểu tiền; sửa mô tả dữ liệu seed và grant.
 > Bản 3.5 (16/11/2026): đồng bộ baseline quy mô 100 nhân sự (V21 bổ sung dữ liệu demo); chấm công QR động + ảnh minh chứng là luồng check-in chính thức (nhóm chốt 17/11/2026: quét QR → chụp ảnh → check-in), các bảng `attendance_point`, `qr_token`, `attendance_photo` thuộc luồng chính; schema 52 bảng không đổi.
 > Bản 3.6 (21/11/2026, SRS 3.4 – DEC-10): đổi sang **máy chấm công tại quầy**. Thiết kế đích: bỏ `qr_token` (QR của điểm chấm công do HR cấp, mã ngắn) và thêm `employee_qr_token` (QR cá nhân động của nhân viên, dùng một lần, kiêm phiên quét tại quầy); `user_account` thêm loại tài khoản thiết bị `KIOSK` và cột `attendance_point_id`; `attendance_point` bỏ `photo_required` (ảnh luôn bắt buộc); `attendance_record` thêm `check_in_kiosk_id`/`check_out_kiosk_id`; `attendance_photo` thêm `captured_by`. Vẫn 52 bảng. **Đã triển khai** bằng `V22__kiosk_attendance.sql` (Mục 10); các mục đánh dấu *(V22)* là phần thay đổi của migration này.
+> Bản 3.7 (29/11/2026): đồng bộ với CSDL thực tế sau `V28` (đối chiếu từng cột bằng script): thêm `email_log` (V27, tổng 53 bảng), `attendance_photo.captured_by` (V22), nới cột mã hóa `national_id`/`bank_account_no` (V28), bổ sung danh sách migration `V23`–`V28`.
 
 ## 1. Mục tiêu và nguyên tắc thiết kế
 
@@ -29,7 +30,7 @@
 
 ## 3. Các nhóm bảng
 
-Tổng cộng **52 bảng** nghiệp vụ (không tính `flyway_schema_history`).
+Tổng cộng **53 bảng** nghiệp vụ (không tính `flyway_schema_history`): 52 bảng tạo ở V17 (V22 thay `qr_token` bằng `employee_qr_token`) và `email_log` thêm ở V27.
 
 ### A. Tài khoản, phân quyền & tuyến duyệt (FR-01, FR-02, FR-31, FR-32)
 
@@ -118,6 +119,7 @@ Tổng cộng **52 bảng** nghiệp vụ (không tính `flyway_schema_history`)
 |---|---|
 | `notification` | Thông báo trong ứng dụng; `dedupe_key` chống gửi trùng. |
 | `notification_preference` | Tùy chọn nhận thông báo. |
+| `email_log` | *(V27)* Hàng đợi email (outbox): ghi cùng giao dịch với thông báo, job nền gửi qua SMTP 50 thư / 10 giây, thử lại khi lỗi. |
 | `approval_log` | Lịch sử phê duyệt mọi loại đơn (có cờ dùng người dự phòng) – chỉ ghi thêm. |
 | `audit_log` | Audit toàn hệ thống: ai, lúc nào, hành động, bản ghi, kết quả (SUCCESS/DENIED), lý do, giá trị trước/sau, IP – chỉ ghi thêm. |
 | `background_job` | Hàng đợi tác vụ nền lưu trong PostgreSQL (vd. GENERATE_PAYSLIPS), có thử lại. |
@@ -361,9 +363,9 @@ Hồ sơ nhân sự (thông tin cá nhân, ngân hàng, loại nhân sự, vùng
 | `personal_email` | varchar(255) |  |  |  |
 | `work_email` | varchar(255) | ✓ |  |  |
 | `address` | varchar(255) |  |  |  |
-| `national_id` | varchar(20) |  |  |  |
+| `national_id` | varchar(255) |  |  | Mã hóa AES-256-GCM (`enc:v1:…`) *(V28 nới từ 20)* |
 | `bank_name` | varchar(100) |  |  |  |
-| `bank_account_no` | varchar(40) |  |  |  |
+| `bank_account_no` | varchar(255) |  |  | Mã hóa AES-256-GCM (`enc:v1:…`) *(V28 nới từ 40)* |
 | `employee_type` | varchar(30) | ✓ |  |  |
 | `status` | varchar(30) | ✓ |  | Trạng thái (enum) |
 | `hire_date` | date | ✓ |  |  |
@@ -741,8 +743,9 @@ Chỉ mục: `idx_attendance_date` ((work_date)); `idx_attendance_record_check_i
 | `mime_type` | varchar(50) | ✓ |  |  |
 | `size_bytes` | integer | ✓ |  |  |
 | `created_at` | timestamptz | ✓ | now() | Thời điểm tạo (UTC) |
+| `captured_by` | bigint |  |  | FK→ `user_account` (loại `KIOSK`) · máy đã chụp *(V22)* |
 
-Chỉ mục: `idx_attendance_photo_employee_id` ((employee_id))
+Chỉ mục: `idx_attendance_photo_employee_id` ((employee_id)); `idx_attendance_photo_captured_by` ((captured_by))
 
 #### `attendance_adjustment`
 
@@ -1344,6 +1347,27 @@ Tùy chọn nhận thông báo.
 
 Ràng buộc: `notification_preference_account_id_key` UNIQUE (account_id)
 
+#### `email_log`
+
+*(V27)* Hàng đợi email (outbox). Email được ghi cùng giao dịch với thông báo; job nền (`EmailService`, 10 giây/lần, tối đa 50 thư mỗi lượt) gửi qua SMTP và thử lại khi lỗi. API `/api/v1/email-logs` chỉ trả metadata, không trả nội dung thư.
+
+| Cột | Kiểu | NN | Mặc định | Khóa / mô tả |
+|---|---|:-:|---|---|
+| `id` | bigint | ✓ |  | PK |
+| `account_id` | bigint |  |  | FK→ `user_account` · Người nhận |
+| `recipient` | varchar(255) | ✓ |  | Địa chỉ email |
+| `subject` | varchar(300) | ✓ |  |  |
+| `body` | text | ✓ |  | Nội dung HTML |
+| `status` | varchar(20) | ✓ | 'PENDING' | PENDING / SENT / FAILED |
+| `attempts` | integer | ✓ | 0 | Số lần gửi |
+| `last_error` | varchar(1000) |  |  |  |
+| `created_at` | timestamptz | ✓ | now() | Thời điểm tạo (UTC) |
+| `sent_at` | timestamptz |  |  |  |
+
+Ràng buộc: `chk_email_log_status` CHECK (status IN ('PENDING','SENT','FAILED'))
+
+Chỉ mục: `idx_email_log_status` ((status, id)); `idx_email_log_account_id` ((account_id))
+
 Chỉ mục: `idx_notification_preference_account_id` ((account_id))
 
 #### `approval_log`
@@ -1454,6 +1478,12 @@ Không sửa migration đã chạy. Các chênh lệch dưới đây được x�
 | `V20__demo_seed.sql` | 40 nhân sự HNQ đầu tiên (34 FT, 3 PT, 2 thử việc, 1 TTS), tài khoản Admin không gắn hồ sơ, hợp đồng, lương, lịch, phụ cấp, hồ sơ thuế/BH, người phụ thuộc, tuyến duyệt, quỹ phép 2026, kỳ 11/2026 DRAFT, grant payroll DEC-03. |
 | `V22__kiosk_attendance.sql` | Chấm công tại quầy (DEC-10): thêm `KIOSK` vào `chk_user_account_role`, thêm `user_account.attendance_point_id` + `chk_user_account_kiosk`; tạo `employee_qr_token`; xóa `qr_token`; bỏ `attendance_point.photo_required`; thêm `attendance_record.check_in_kiosk_id`/`check_out_kiosk_id`, `attendance_photo.captured_by`; seed điểm quầy lễ tân + tài khoản `KIOSK` demo. |
 | `V21__demo_seed_100_employees.sql` | Bổ sung NV041–NV100 để đủ 100 nhân sự (85 FT, 8 PT, 5 thử việc, 2 TTS; HR 7, Content 22, Design 16, Digital 20, Account 14, Sales 18) cùng hợp đồng, lương, lịch, phụ cấp, hồ sơ thuế/BH, tuyến duyệt, quỹ phép 2026. |
+| `V23__demo_payroll_history.sql` | Dữ liệu nguồn 3 kỳ lương demo 08–10/2026 (công, nghỉ, OT, thu nhập, doanh thu, biến động nhân sự); kỳ được tính/duyệt/khóa qua `DemoPayrollHistorySeeder` bằng chính engine lương |
+| `V24__demo_attendance_recent.sql` | Chấm công demo 02–20/11/2026 cho kỳ 11 (DRAFT), gồm các trường hợp còn chờ xử lý |
+| `V25__finance_manager_view_grant.sql` | Cấp grant `VIEW` cho Finance Manager (NV003) để đối soát tài chính |
+| `V26__hardening_and_holidays_2027.sql` | Email không phân biệt hoa/thường (chống trùng), lịch nghỉ lễ 2027 (dự kiến) |
+| `V27__email_outbox.sql` | Bảng `email_log` (hàng đợi email) |
+| `V28__widen_encrypted_columns.sql` | Nới `employee.national_id`, `employee.bank_account_no` lên varchar(255) để lưu dữ liệu mã hóa AES-256-GCM |
 
 **Lưu ý khi áp dụng:** V16 xóa toàn bộ dữ liệu của schema cũ. Backend hiện đã truy vấn theo schema mới (đã đối chiếu cột `INSERT/UPDATE` với V17); DB dev cũ cần xóa volume hoặc chấp nhận V16 xóa dữ liệu khi chạy Flyway.
 
