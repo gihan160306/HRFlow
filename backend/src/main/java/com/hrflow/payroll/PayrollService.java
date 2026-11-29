@@ -209,12 +209,13 @@ public class PayrollService {
     }
 
     public List<Map<String, Object>> listPeriods() {
-        Principals.current();
+        // Chỉ người giữ grant payroll mới thấy kỳ lương; nhân viên xem phiếu của mình qua /payslips/me.
+        access.requireAny(null, "VIEW", "PREPARE", "APPROVE", "LOCK");
         return jdbc.queryForList(PERIOD_SELECT + " ORDER BY p.period_year DESC, p.period_month DESC").stream().map(this::view).toList();
     }
 
     public Map<String, Object> getPeriod(long id) {
-        Principals.current();
+        access.requireAny(id, "VIEW", "PREPARE", "APPROVE", "LOCK");
         List<Map<String, Object>> rows = jdbc.queryForList(PERIOD_SELECT + " WHERE p.id = ?", id);
         if (rows.isEmpty()) {
             throw new ResourceNotFoundException("Không tìm thấy kỳ lương");
@@ -233,7 +234,18 @@ public class PayrollService {
         if (month < 1 || month > 12) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Tháng không hợp lệ");
         }
+        com.hrflow.common.util.Validate.year(year);
         LocalDate start = LocalDate.of(year, month, 1);
+        if (start.isAfter(Vn.today().withDayOfMonth(1).plusMonths(1))) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Chỉ tạo kỳ lương tới tháng kế tiếp");
+        }
+        Integer laterLocked = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM payroll_period WHERE status IN ('APPROVED', 'LOCKED') AND start_date > ?
+                """, Integer.class, start);
+        if (laterLocked != null && laterLocked > 0) {
+            throw BusinessException.conflict("PERIOD_OUT_OF_ORDER",
+                    "Đã có kỳ lương sau tháng này được duyệt/khóa; khoản bổ sung cho tháng cũ phải tạo adjustment ở kỳ đang mở");
+        }
         LocalDate end = start.plusMonths(1).minusDays(1);
         Integer dup = jdbc.queryForObject("SELECT COUNT(*) FROM payroll_period WHERE period_year = ? AND period_month = ?", Integer.class, year, month);
         if (dup != null && dup > 0) {
@@ -773,6 +785,12 @@ public class PayrollService {
             throw BusinessException.unprocessable("PAYMENT_REF_REQUIRED", "Bắt buộc có số chứng từ chi trả");
         }
         LocalDate d = paidDate == null ? Vn.today() : paidDate;
+        if (d.isAfter(Vn.today())) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Ngày chi trả không được ở tương lai");
+        }
+        if (d.isBefore(((java.sql.Date) p.get("start_date")).toLocalDate())) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Ngày chi trả không được trước ngày bắt đầu kỳ lương");
+        }
         jdbc.update("UPDATE payroll_period SET payment_status = 'PAID', paid_by = ?, paid_at = ?, payment_ref = ? WHERE id = ?",
                 u.userId(), Timestamp.from(d.atStartOfDay(Vn.ZONE).toInstant()), paymentRef, id);
         trail(id, "MARK_PAID", "LOCKED", "LOCKED", paymentRef);
@@ -810,10 +828,13 @@ public class PayrollService {
     public String exportCsv(long id) {
         access.require("VIEW", id);
         List<Map<String, Object>> rows = jdbc.queryForList("SELECT * FROM payroll_line WHERE period_id = ? ORDER BY employee_code", id);
-        StringBuilder sb = new StringBuilder("employee_code,employee_name,status,gross,insurance_total,pit,net_entitlement,payable\n");
+        StringBuilder sb = new StringBuilder("Mã NV,Họ tên,Trạng thái,Gross (VND),Bảo hiểm NLĐ (VND),Thuế TNCN (VND),Net sau nghĩa vụ (VND),Thực chi (VND)\n");
         for (Map<String, Object> r : rows) {
-            sb.append(r.get("employee_code")).append(",\"").append(String.valueOf(r.get("employee_name")).replace("\"", "\"\"")).append("\",")
-                    .append(r.get("status")).append(',').append(r.get("gross")).append(',').append(r.get("insurance_total")).append(',')
+            String st = String.valueOf(r.get("status"));
+            sb.append(com.hrflow.common.MiscController.csvText(r.get("employee_code"))).append(',')
+                    .append(com.hrflow.common.MiscController.csvText(r.get("employee_name"))).append(',')
+                    .append("OK".equals(st) ? "Hợp lệ" : "NEEDS_REVIEW".equals(st) ? "Cần rà soát" : st).append(',')
+                    .append(r.get("gross")).append(',').append(r.get("insurance_total")).append(',')
                     .append(r.get("pit")).append(',').append(r.get("net_entitlement")).append(',').append(r.get("payable")).append('\n');
         }
         audit.success("EXPORT_PAYROLL", "payroll_period", id, null, null, Map.of("rows", rows.size()));
@@ -1113,6 +1134,14 @@ public class PayrollService {
         Integer inPeriod = jdbc.queryForObject("SELECT COUNT(*) FROM payroll_line WHERE period_id = ? AND employee_id = ?", Integer.class, c.originPeriodId(), c.employeeId());
         if (inPeriod == null || inPeriod == 0) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Nhân viên không có dòng lương trong kỳ gốc");
+        }
+        com.hrflow.common.util.Validate.amount(c.amount(), "Số tiền điều chỉnh");
+        BigDecimal originGross = jdbc.queryForObject("SELECT COALESCE(MAX(gross), 0) FROM payroll_line WHERE period_id = ? AND employee_id = ?",
+                BigDecimal.class, c.originPeriodId(), c.employeeId());
+        BigDecimal cap = originGross.multiply(BigDecimal.valueOf(3)).max(BigDecimal.valueOf(10_000_000));
+        if (c.amount().abs().compareTo(cap) > 0) {
+            throw BusinessException.unprocessable("ADJUSTMENT_TOO_LARGE",
+                    "Số tiền điều chỉnh vượt 3 lần Gross kỳ gốc (tối đa " + cap.toBigInteger() + " VND); hãy tách khoản hoặc kiểm tra lại");
         }
         Integer dup = jdbc.queryForObject("SELECT COUNT(*) FROM payroll_adjustment WHERE source_ref = ?", Integer.class, c.sourceRef());
         if (dup != null && dup > 0) {

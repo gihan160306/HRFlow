@@ -219,7 +219,12 @@ public class MiscController {
         if (u.is("HR", "ADMIN")) {
             out.put("activeEmployees", jdbc.queryForObject("SELECT COUNT(*) FROM employee WHERE status = 'ACTIVE'", Long.class));
             out.put("onboarding", jdbc.queryForObject("SELECT COUNT(*) FROM employee WHERE status = 'ONBOARDING'", Long.class));
-            out.put("expiringContracts30d", jdbc.queryForObject("SELECT COUNT(*) FROM contract WHERE status = 'ACTIVE' AND end_date IS NOT NULL AND end_date <= current_date + 30", Long.class));
+            out.put("expiringContracts30d", jdbc.queryForObject("SELECT COUNT(*) FROM contract WHERE status = 'ACTIVE' AND end_date BETWEEN current_date AND current_date + 30", Long.class));
+            // Nhắc HR nhập lịch nghỉ lễ năm sau từ tháng 10.
+            int y = com.hrflow.common.util.Vn.today().getYear();
+            boolean needNextYear = com.hrflow.common.util.Vn.today().getMonthValue() >= 10;
+            out.put("missingHolidayYear", needNextYear && Long.valueOf(0).equals(jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM holiday WHERE EXTRACT(YEAR FROM holiday_date) = ?", Long.class, y + 1)) ? y + 1 : null);
             out.put("pendingAccountRequests", jdbc.queryForObject("SELECT COUNT(*) FROM account_request WHERE status = 'PENDING'", Long.class));
         }
         if (u.is("HR")) {
@@ -248,10 +253,26 @@ public class MiscController {
     }
 
     @GetMapping("/api/v1/reports/headcount/export")
-    public ResponseEntity<byte[]> headcountExport(@RequestParam(required = false) String status) {
+    public ResponseEntity<byte[]> headcountExport(@RequestParam(required = false) String status,
+                                                  @RequestParam(defaultValue = "xlsx") String format) {
         AuthUser u = Principals.requireRole("HR", "MANAGER", "ADMIN");
         String normStatus = normalizeEmployeeStatus(status);
         List<Map<String, Object>> rows = headcountRows(u, normStatus);
+        if (!"csv".equalsIgnoreCase(format)) {
+            List<Object[]> data = new java.util.ArrayList<>();
+            for (Map<String, Object> r : rows) {
+                String empType = String.valueOf(r.get("employeeType"));
+                String empStatus = String.valueOf(r.get("status"));
+                data.add(new Object[] {r.get("department"), EMP_TYPE_LABELS.getOrDefault(empType, empType),
+                        EMP_STATUS_LABELS.getOrDefault(empStatus, empStatus), r.get("headcount")});
+            }
+            audit.success("EXPORT_REPORT_HEADCOUNT", "report", null, null, null,
+                    Map.of("scope", isCompanyHeadcountScope(u) ? "COMPANY" : "TEAM", "format", "xlsx", "rows", rows.size()));
+            return xlsxResponse("bao-cao-nhan-su.xlsx", xlsxTable("Báo cáo nhân sự", "BÁO CÁO NHÂN SỰ THEO PHÒNG BAN",
+                    "Ngày xuất: " + LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                    new String[] {"Phòng ban", "Loại nhân sự", "Trạng thái", "Số lượng"}, new double[] {28, 20, 18, 12},
+                    data, new boolean[] {false, false, false, true}));
+        }
         StringBuilder sb = new StringBuilder("Phòng ban,Loại nhân sự,Trạng thái,Số lượng\n");
         for (Map<String, Object> r : rows) {
             String empType = String.valueOf(r.get("employeeType"));
@@ -276,10 +297,22 @@ public class MiscController {
     }
 
     @GetMapping("/api/v1/reports/ot-hours/export")
-    public ResponseEntity<byte[]> otHoursExport(@RequestParam(required = false) Integer year) {
+    public ResponseEntity<byte[]> otHoursExport(@RequestParam(required = false) Integer year,
+                                                @RequestParam(defaultValue = "xlsx") String format) {
         AuthUser u = Principals.requireRole("HR", "MANAGER");
         int y = validateReportYear(year, LocalDate.now().getYear());
         List<Map<String, Object>> rows = otHoursRows(u, y);
+        if (!"csv".equalsIgnoreCase(format)) {
+            List<Object[]> data = new java.util.ArrayList<>();
+            for (Map<String, Object> r : rows) {
+                data.add(new Object[] {y, r.get("month"), r.get("hours")});
+            }
+            audit.success("EXPORT_REPORT_OT", "report", null, null, null,
+                    Map.of("scope", u.is("HR") ? "COMPANY" : "TEAM", "year", y, "format", "xlsx", "rows", rows.size()));
+            return xlsxResponse("bao-cao-gio-ot-" + y + ".xlsx", xlsxTable("Giờ OT " + y, "BÁO CÁO GIỜ LÀM THÊM (OT) NĂM " + y,
+                    "Chỉ tính giờ OT đã được xác nhận", new String[] {"Năm", "Tháng", "Giờ OT đã xác nhận"}, new double[] {10, 10, 22},
+                    data, new boolean[] {false, false, true}));
+        }
         StringBuilder sb = new StringBuilder("Năm,Tháng,Giờ OT đã xác nhận\n");
         for (Map<String, Object> r : rows) {
             sb.append(y).append(',')
@@ -307,12 +340,35 @@ public class MiscController {
     @GetMapping("/api/v1/reports/payroll-fund/export")
     public ResponseEntity<byte[]> payrollFundExport(@RequestParam(required = false) Integer year,
                                                     @RequestParam(required = false) String status,
-                                                    @RequestParam(required = false) Long periodId) {
+                                                    @RequestParam(required = false) Long periodId,
+                                                    @RequestParam(defaultValue = "xlsx") String format) {
         AuthUser u = Principals.current();
         Integer validYear = year == null ? null : validateReportYear(year, year);
         String validStatus = normalizePeriodStatus(status);
         ViewGrantScope grantScope = resolveViewGrantScope(u, periodId);
         List<Map<String, Object>> rows = payrollFundRows(grantScope, validYear, validStatus, periodId);
+        if (!"csv".equalsIgnoreCase(format)) {
+            List<Object[]> data = new java.util.ArrayList<>();
+            for (Map<String, Object> r : rows) {
+                String st = String.valueOf(r.get("status"));
+                String pst = String.valueOf(r.get("paymentStatus"));
+                data.add(new Object[] {String.format("%02d/%d", ((Number) r.get("month")).intValue(), ((Number) r.get("year")).intValue()),
+                        PERIOD_STATUS_LABELS.getOrDefault(st, st), PAYMENT_STATUS_LABELS.getOrDefault(pst, pst), r.get("employeeCount"),
+                        r.get("totalGross"), r.get("totalInsurance"), r.get("totalPit"), r.get("totalNet"), r.get("totalPayable")});
+            }
+            Map<String, Object> meta = new LinkedHashMap<>();
+            meta.put("scope", grantScope.global() ? "ALL_PERIODS" : "SCOPED_PERIODS");
+            meta.put("year", validYear);
+            meta.put("status", validStatus);
+            meta.put("format", "xlsx");
+            meta.put("rows", rows.size());
+            audit.success("EXPORT_REPORT_PAYROLL_FUND", "payroll_period", periodId, null, null, meta);
+            return xlsxResponse("bao-cao-quy-luong.xlsx", xlsxTable("Quỹ lương", "BÁO CÁO QUỸ LƯƠNG THEO KỲ",
+                    "Đơn vị tính: VNĐ", new String[] {"Kỳ lương", "Trạng thái kỳ", "Chi trả", "Số nhân sự", "Tổng Gross", "Tổng BH NLĐ",
+                            "Tổng thuế TNCN", "Tổng Net sau nghĩa vụ", "Tổng Thực chi"},
+                    new double[] {12, 16, 16, 12, 18, 18, 18, 22, 20}, data,
+                    new boolean[] {false, false, false, true, true, true, true, true, true}));
+        }
         StringBuilder sb = new StringBuilder("Kỳ lương,Trạng thái kỳ,Chi trả,Số nhân sự,Tổng Gross (VND),Tổng BH NLĐ (VND),Tổng thuế TNCN (VND),Tổng Net sau nghĩa vụ (VND),Tổng Thực chi Payable (VND)\n");
         for (Map<String, Object> r : rows) {
             String periodLabel = String.format("%02d/%d", ((Number) r.get("month")).intValue(), ((Number) r.get("year")).intValue());
@@ -503,7 +559,7 @@ public class MiscController {
                 """, args.toArray());
     }
 
-    static String csvText(Object value) {
+    public static String csvText(Object value) {
         if (value == null) {
             return "";
         }
@@ -539,12 +595,64 @@ public class MiscController {
         return s;
     }
 
-    static byte[] utf8BomCsv(String csv) {
+    public static byte[] utf8BomCsv(String csv) {
         byte[] content = csv.getBytes(StandardCharsets.UTF_8);
         byte[] out = new byte[UTF8_BOM.length + content.length];
         System.arraycopy(UTF8_BOM, 0, out, 0, UTF8_BOM.length);
         System.arraycopy(content, 0, out, UTF8_BOM.length, content.length);
         return out;
+    }
+
+    /** Dựng file Excel dạng bảng đơn giản: tiêu đề, dòng phụ, tiêu đề cột, dữ liệu và dòng tổng cộng (công thức SUM) cho cột chọn. */
+    static byte[] xlsxTable(String sheetName, String title, String subtitle, String[] headers, double[] widths, List<Object[]> data,
+                            boolean[] sumCols) {
+        com.hrflow.common.util.XlsxWriter wb = new com.hrflow.common.util.XlsxWriter();
+        com.hrflow.common.util.XlsxWriter.Sheet s = wb.sheet(sheetName);
+        int last = headers.length - 1;
+        s.set(0, 0, title, com.hrflow.common.util.XlsxWriter.TITLE).merge(0, 0, 0, last, com.hrflow.common.util.XlsxWriter.TITLE).height(0, 28);
+        s.set(1, 0, subtitle, com.hrflow.common.util.XlsxWriter.SUBTITLE).merge(1, 0, 1, last, com.hrflow.common.util.XlsxWriter.SUBTITLE);
+        for (int c = 0; c <= last; c++) {
+            s.set(3, c, headers[c], com.hrflow.common.util.XlsxWriter.HEADER).width(c, widths[c]);
+        }
+        s.height(3, 32);
+        int row = 4;
+        java.math.BigDecimal[] totals = new java.math.BigDecimal[headers.length];
+        java.util.Arrays.fill(totals, java.math.BigDecimal.ZERO);
+        for (Object[] r : data) {
+            for (int c = 0; c <= last; c++) {
+                Object v = r[c];
+                boolean num = v instanceof Number;
+                if (num && sumCols[c]) {
+                    totals[c] = totals[c].add(new java.math.BigDecimal(String.valueOf(v)));
+                }
+                s.set(row, c, v, num ? (sumCols[c] ? com.hrflow.common.util.XlsxWriter.MONEY : com.hrflow.common.util.XlsxWriter.CENTER)
+                        : com.hrflow.common.util.XlsxWriter.TEXT);
+            }
+            row++;
+        }
+        if (!data.isEmpty()) {
+            boolean labelDone = false;
+            for (int c = 0; c <= last; c++) {
+                if (sumCols[c]) {
+                    String cn = com.hrflow.common.util.XlsxWriter.columnName(c);
+                    s.formula(row, c, "SUM(" + cn + "5:" + cn + row + ")", totals[c], com.hrflow.common.util.XlsxWriter.TOTAL_MONEY);
+                } else if (!labelDone) {
+                    s.set(row, c, "TỔNG CỘNG", com.hrflow.common.util.XlsxWriter.TOTAL_LABEL);
+                    labelDone = true;
+                } else {
+                    s.set(row, c, null, com.hrflow.common.util.XlsxWriter.TOTAL_LABEL);
+                }
+            }
+        }
+        s.freeze(4, 0);
+        return wb.toBytes();
+    }
+
+    private static ResponseEntity<byte[]> xlsxResponse(String filename, byte[] bytes) {
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(filename, StandardCharsets.UTF_8).build().toString())
+                .body(bytes);
     }
 
     private static ResponseEntity<byte[]> csvResponse(String filename, byte[] bytes) {

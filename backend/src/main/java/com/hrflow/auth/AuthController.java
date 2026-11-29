@@ -26,14 +26,25 @@ public class AuthController {
     }
 
     private final AuthService service;
+    private final LoginRateLimiter limiter;
 
-    public AuthController(AuthService service) {
+    public AuthController(AuthService service, LoginRateLimiter limiter) {
         this.service = service;
+        this.limiter = limiter;
     }
 
     @PostMapping("/login")
-    public Map<String, Object> login(@Valid @RequestBody LoginRequest r) {
-        return service.login(r.email(), r.password());
+    public Map<String, Object> login(@Valid @RequestBody LoginRequest r, jakarta.servlet.http.HttpServletRequest req) {
+        String ip = LoginRateLimiter.clientIp(req);
+        limiter.check(ip);
+        try {
+            Map<String, Object> out = service.login(r.email().trim(), r.password());
+            limiter.recordSuccess(ip);
+            return out;
+        } catch (com.hrflow.common.exception.BusinessException ex) {
+            limiter.recordFailure(ip);
+            throw ex;
+        }
     }
 
     @GetMapping("/me")

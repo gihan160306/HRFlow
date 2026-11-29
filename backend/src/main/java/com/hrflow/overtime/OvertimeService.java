@@ -114,6 +114,40 @@ public class OvertimeService {
         }
     }
 
+    /**
+     * Chặn OT chồng giờ của cùng nhân viên (tránh trả tiền 2 lần): so với đăng ký OT còn hiệu lực,
+     * OT ngoài lịch chờ/đã xác minh và (khi lập lịch) các lịch OT khác đang mời nhân viên đó.
+     */
+    void checkNoOtOverlap(long employeeId, Instant start, Instant end, Long excludeRegistration, boolean includeSchedules) {
+        Integer reg = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM ot_registration r WHERE r.employee_id = ? AND r.status IN ('PENDING', 'APPROVED')
+                  AND r.actual_status <> 'NOT_PERFORMED' AND r.registered_start < ? AND r.registered_end > ?
+                  AND (?::bigint IS NULL OR r.id <> ?)
+                """, Integer.class, employeeId, Timestamp.from(end), Timestamp.from(start), excludeRegistration, excludeRegistration);
+        Integer uns = jdbc.queryForObject("""
+                SELECT COUNT(*) FROM ot_unscheduled WHERE employee_id = ? AND status IN ('PENDING', 'CONFIRMED')
+                  AND start_at < ? AND end_at > ?
+                """, Integer.class, employeeId, Timestamp.from(end), Timestamp.from(start));
+        int sch = 0;
+        if (includeSchedules) {
+            LocalDate d = Vn.dateOf(start);
+            Integer n = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM ot_schedule s JOIN ot_schedule_target t ON t.schedule_id = s.id
+                    WHERE t.employee_id = ? AND s.status IN ('DRAFT', 'PUBLISHED', 'CLOSED') AND s.work_date = ?
+                      AND s.start_time < ? AND s.end_time > ?
+                    """, Integer.class, employeeId, d, Vn.at(end).toLocalTime(), Vn.at(start).toLocalTime());
+            sch = n == null ? 0 : n;
+        }
+        if ((reg != null && reg > 0) || (uns != null && uns > 0) || sch > 0) {
+            String name = jdbc.queryForObject("SELECT full_name FROM employee WHERE id = ?", String.class, employeeId);
+            throw BusinessException.conflict("OT_OVERLAP", "Khung giờ OT của " + name + " trùng với OT khác đã ghi nhận/đăng ký");
+        }
+    }
+
+    private static Instant at(LocalDate d, LocalTime t) {
+        return LocalDateTime.of(d, t).atZone(Vn.ZONE).toInstant();
+    }
+
     // ---------------- lịch OT ----------------
 
     private static final String SCHEDULE_SELECT = """
@@ -151,6 +185,7 @@ public class OvertimeService {
                 throw BusinessException.forbidden("OUT_OF_TEAM", "Manager chỉ lập lịch OT cho nhân viên thuộc team trực tiếp");
             }
             checkNotOverlappingSchedule(emp, c.workDate(), c.startTime(), c.endTime());
+            checkNoOtOverlap(emp, at(c.workDate(), c.startTime()), at(c.workDate(), c.endTime()), null, true);
             checkLimits(emp, c.workDate(), minutes, null, null);
         }
         Long id = jdbc.queryForObject("""
@@ -259,8 +294,19 @@ public class OvertimeService {
         if (confirmed != null && confirmed > 0) {
             throw BusinessException.conflict("INVALID_STATE", "Lịch đã có giờ thực tế được xác nhận, không thể hủy");
         }
+        List<Long> affected = jdbc.queryForList("""
+                SELECT DISTINCT employee_id FROM (
+                    SELECT employee_id FROM ot_schedule_target WHERE schedule_id = ?
+                    UNION SELECT employee_id FROM ot_registration WHERE schedule_id = ? AND status IN ('PENDING', 'APPROVED')) x
+                """, Long.class, id, id);
         jdbc.update("UPDATE ot_schedule SET status = 'CANCELLED', version = version + 1 WHERE id = ?", id);
         jdbc.update("UPDATE ot_registration SET status = 'CANCELLED', version = version + 1 WHERE schedule_id = ? AND status IN ('PENDING', 'APPROVED')", id);
+        if (!"DRAFT".equals(s.get("status"))) {
+            for (Long emp : affected) {
+                notifications.toEmployee(emp, "OT_CANCELLED", "Lịch OT đã hủy",
+                        s.get("title") + " ngày " + s.get("work_date") + " đã bị hủy", "/overtime", "ot-cancel:" + id + ":" + emp);
+            }
+        }
         approvalLog.log("OT_SCHEDULE", id, "CANCEL", (String) s.get("status"), "CANCELLED", null, false);
         return scheduleView(id);
     }
@@ -332,6 +378,7 @@ public class OvertimeService {
         }
         int minutes = (int) Duration.between(start, end).toMinutes();
         checkNotOverlappingSchedule(emp, date, start, end);
+        checkNoOtOverlap(emp, at(date, start), at(date, end), null, false);
         checkLimits(emp, date, minutes, null, null);
         Approvals.Route route = approvals.routeOf(emp, date);
         Instant rs = LocalDateTime.of(date, start).atZone(Vn.ZONE).toInstant();
@@ -342,7 +389,16 @@ public class OvertimeService {
                 VALUES (?, ?, TRUE, ?, ?, ?, 'PENDING', ?, ?, 'NOT_RECORDED') RETURNING id
                 """, Long.class, c.scheduleId(), emp, Timestamp.from(rs), Timestamp.from(re), minutes, route.primaryId(), route.backupId());
         approvalLog.log("OT_REGISTRATION", id, "REGISTER", null, "PENDING", null, false);
-        notifications.toEmployee(route.primaryId(), "OT_PENDING", "Đăng ký OT chờ duyệt", "Có đăng ký OT chờ duyệt", "/ot-registrations/inbox", "ot-reg:" + id);
+        // Người duyệt chính vắng mặt/nghỉ việc thì báo người dự phòng (giống đơn nghỉ phép, BUG-11).
+        Long recipient = route.primaryId();
+        if (approvals.unavailable(recipient) && route.backupId() != null) {
+            recipient = route.backupId();
+        }
+        if (recipient != null) {
+            notifications.toEmployee(recipient, "OT_PENDING", "Đăng ký OT chờ duyệt",
+                    jdbc.queryForObject("SELECT full_name FROM employee WHERE id = ?", String.class, emp) + " đăng ký OT ngày " + date,
+                    "/ot-registrations/inbox", "ot-reg:" + id);
+        }
         return regView(id);
     }
 
@@ -475,6 +531,11 @@ public class OvertimeService {
                     extra = actualMinutes - approved;
                 }
             }
+            if (!Vn.dateOf(c.actualStart()).equals(date)) {
+                throw BusinessException.unprocessable("VALIDATION_ERROR", "Giờ OT thực tế phải bắt đầu trong ngày OT " + date);
+            }
+            // Phần trả (đã duyệt + phần vượt được xác nhận) vẫn phải nằm trong giới hạn OT ngày/tháng/năm.
+            checkLimits(emp, date, Math.min(actualMinutes, approved) + extra, id, null);
         } else if (!"NOT_PERFORMED".equals(c.status()) && !"NOT_RECORDED".equals(c.status())) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Trạng thái giờ thực tế không hợp lệ");
         }
@@ -563,6 +624,11 @@ public class OvertimeService {
             }
             guard.assertOpen(segment.date());
             int minutes = (int) Duration.between(segment.start(), segment.end()).toMinutes();
+            // OT ngoài lịch không được trùng giờ làm việc theo lịch (đã trả ở lương theo công) và OT khác.
+            LocalTime segStart = Vn.at(segment.start()).toLocalTime();
+            LocalTime segEnd = Vn.dateOf(segment.end()).isAfter(segment.date()) ? LocalTime.MAX : Vn.at(segment.end()).toLocalTime();
+            checkNotOverlappingSchedule(emp, segment.date(), segStart, segEnd);
+            checkNoOtOverlap(emp, segment.start(), segment.end(), null, false);
             // Kiểm tra sau từng lần INSERT để giới hạn tháng/năm tính cả các đoạn của cùng yêu cầu.
             checkLimits(emp, segment.date(), minutes, null, null);
             Long id = jdbc.queryForObject("""

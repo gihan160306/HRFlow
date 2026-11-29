@@ -288,6 +288,12 @@ public class KioskService {
         if (bytes.length > photoMaxKb * 1024L) {
             throw reject(scanId, BusinessException.unprocessable("PHOTO_TOO_LARGE", "Ảnh minh chứng tối đa " + photoMaxKb + " KB"));
         }
+        boolean jpeg = bytes.length > 3 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF;
+        boolean png = bytes.length > 8 && (bytes[0] & 0xFF) == 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G';
+        String declared = photoMime == null || photoMime.isBlank() ? "image/jpeg" : photoMime;
+        if (!(jpeg && "image/jpeg".equals(declared)) && !(png && "image/png".equals(declared))) {
+            throw reject(scanId, BusinessException.unprocessable("PHOTO_INVALID", "Dữ liệu gửi lên không phải ảnh JPEG/PNG hợp lệ"));
+        }
         return bytes;
     }
 

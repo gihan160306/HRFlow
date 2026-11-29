@@ -118,17 +118,23 @@ public class AttendanceService {
             where.append(" AND a.work_date <= ?");
             args.add(to);
         }
-        String sql = SELECT + where + " ORDER BY a.work_date DESC, e.code LIMIT 1000";
-        List<Map<String, Object>> rows = Sql.list(jdbc, sql, args.toArray());
         if (status != null && !status.isBlank()) {
-            rows = rows.stream().filter(r -> status.equals(r.get("status"))).toList();
+            // Lọc theo trạng thái hiển thị ngay trong SQL (trước LIMIT) để không bỏ sót bản ghi khi dữ liệu lớn.
+            where.append("""
+                     AND (CASE WHEN a.status = 'VALID' AND a.work_date < current_date
+                               AND (a.check_in_at IS NULL OR a.check_out_at IS NULL) THEN 'NEEDS_REVIEW' ELSE a.status END) = ?
+                    """);
+            args.add(status);
         }
+        String sql = SELECT + where + " ORDER BY a.work_date DESC, e.code LIMIT 2000";
+        List<Map<String, Object>> rows = Sql.list(jdbc, sql, args.toArray());
         return rows;
     }
 
     /** Bản ghi cần rà soát + lỗi chặn chốt công trong tháng, trong phạm vi HR (toàn công ty) hoặc Manager (team). */
     public List<Map<String, Object>> review(int year, int month) {
         AuthUser u = Principals.requireRole("HR", "MANAGER");
+        com.hrflow.common.util.Validate.period(year, month);
         LocalDate from = LocalDate.of(year, month, 1);
         LocalDate to = from.plusMonths(1).minusDays(1);
         List<Long> ids = u.is("HR")
@@ -159,6 +165,7 @@ public class AttendanceService {
         requireAttendanceViewer(u);
         long target = employeeId == null ? u.employeeId() : employeeId;
         employees.requireOperationalScope(target);
+        com.hrflow.common.util.Validate.period(year, month);
         LocalDate from = LocalDate.of(year, month, 1);
         LocalDate to = from.plusMonths(1).minusDays(1);
         Map<String, Object> e = jdbc.queryForMap("SELECT code, full_name FROM employee WHERE id = ?", target);
@@ -256,6 +263,16 @@ public class AttendanceService {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Giờ vào/ra phải thuộc ngày công");
         }
         guard.assertOpen(c.workDate());
+        Integer pending = jdbc.queryForObject("SELECT COUNT(*) FROM attendance_adjustment WHERE employee_id = ? AND work_date = ? AND status = 'PENDING'",
+                Integer.class, target, c.workDate());
+        if (pending != null && pending > 0) {
+            throw BusinessException.conflict("DUPLICATE_RESOURCE", "Ngày " + c.workDate() + " đã có đề nghị điều chỉnh công đang chờ duyệt");
+        }
+        String hire = jdbc.query("SELECT hire_date::text FROM employee WHERE id = ? AND hire_date <= ?", rs -> rs.next() ? rs.getString(1) : null,
+                target, c.workDate());
+        if (hire == null) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Ngày công trước ngày vào làm của nhân viên");
+        }
         Long attendanceId = jdbc.query("SELECT id FROM attendance_record WHERE employee_id = ? AND work_date = ?",
                 rs -> rs.next() ? rs.getLong(1) : null, target, c.workDate());
         Long id = jdbc.queryForObject("""
@@ -361,6 +378,16 @@ public class AttendanceService {
         for (LocalDate d : dates) {
             guard.assertOpen(d);
             DayPlan plan = calendar.plan(employeeId, d);
+            if (plan.scheduledMinutes() <= 0) {
+                throw BusinessException.unprocessable("NOT_A_WORKDAY", "Ngày " + d + " không phải ngày làm việc theo lịch, không đánh vắng");
+            }
+            Integer onLeave = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM leave_request r JOIN leave_request_day x ON x.leave_request_id = r.id
+                    WHERE r.employee_id = ? AND x.leave_date = ? AND r.status = 'APPROVED' AND r.kind = 'NEW' AND r.unit = 'FULL_DAY'
+                    """, Integer.class, employeeId, d);
+            if (onLeave != null && onLeave > 0) {
+                throw BusinessException.conflict("ON_APPROVED_LEAVE", "Ngày " + d + " nhân viên có đơn nghỉ đã duyệt");
+            }
             Integer existing = jdbc.queryForObject("SELECT COUNT(*) FROM attendance_record WHERE employee_id = ? AND work_date = ? AND check_in_at IS NOT NULL AND status IN ('VALID','CONFIRMED')",
                     Integer.class, employeeId, d);
             if (existing != null && existing > 0) {

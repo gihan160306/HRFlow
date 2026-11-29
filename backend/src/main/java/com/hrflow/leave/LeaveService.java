@@ -174,6 +174,16 @@ public class LeaveService {
             throw BusinessException.unprocessable("EVIDENCE_REQUIRED", "Loại nghỉ này bắt buộc có minh chứng");
         }
         assertNoOverlap(id, emp, r);
+        // Không xin nghỉ cho ngày đã có chấm công đủ (đã đi làm) – tránh vừa hưởng lương công vừa trừ/hưởng phép.
+        List<java.sql.Date> worked = jdbc.queryForList("""
+                SELECT a.work_date FROM attendance_record a JOIN leave_request_day d ON d.leave_date = a.work_date
+                WHERE d.leave_request_id = ? AND a.employee_id = ? AND a.check_in_at IS NOT NULL AND a.check_out_at IS NOT NULL
+                  AND a.status IN ('VALID', 'CONFIRMED') AND a.worked_minutes >= a.scheduled_minutes AND a.scheduled_minutes > 0
+                """, java.sql.Date.class, id, emp);
+        if (!worked.isEmpty()) {
+            throw BusinessException.conflict("ALREADY_WORKED",
+                    "Ngày " + worked.get(0).toLocalDate() + " đã có chấm công đủ giờ; không thể xin nghỉ cho ngày này");
+        }
         if (Boolean.TRUE.equals(type.get("deduct_balance"))) {
             assertBalance(id, emp);
         }
@@ -188,6 +198,8 @@ public class LeaveService {
                 name + " gửi đơn nghỉ " + start + (start.equals(end) ? "" : " → " + end), "leave-submit:" + id);
         if (route.primaryId() == null) {
             audit.success("LEAVE_NO_APPROVER", "leave_request", id, "Không có người duyệt hợp lệ theo approval_route; đơn giữ PENDING", null, null);
+            notifications.toRole("HR", "LEAVE_NO_APPROVER", "Đơn nghỉ chưa có người duyệt",
+                    name + " gửi đơn nghỉ nhưng chưa có tuyến duyệt hợp lệ; hãy cập nhật tuyến duyệt", "/approval-routes", "leave-noapprover:" + id);
         }
     }
 
@@ -329,6 +341,48 @@ public class LeaveService {
         }
     }
 
+    /** Số ngày phép năm chuẩn (BLLĐ Điều 113, 114): 12 ngày + 1 ngày cho mỗi đủ 5 năm thâm niên. */
+    static BigDecimal annualEntitlement(LocalDate hireDate, int year) {
+        LocalDate yearStart = LocalDate.of(year, 1, 1);
+        int seniorityYears = hireDate.isBefore(yearStart) ? java.time.Period.between(hireDate, yearStart).getYears() : 0;
+        BigDecimal full = BigDecimal.valueOf(12 + seniorityYears / 5);
+        if (hireDate.getYear() < year) {
+            return full;
+        }
+        if (hireDate.getYear() > year) {
+            return BigDecimal.ZERO;
+        }
+        // Vào làm trong năm: theo tỷ lệ số tháng làm việc (tháng vào làm được tính nếu vào trước ngày 16).
+        int months = 12 - hireDate.getMonthValue() + (hireDate.getDayOfMonth() <= 15 ? 1 : 0);
+        return full.multiply(BigDecimal.valueOf(months)).divide(BigDecimal.valueOf(12), 0, java.math.RoundingMode.HALF_UP);
+    }
+
+    /**
+     * Bảo đảm nhân viên có quỹ phép của năm: tạo mới với số ngày phát sinh theo chuẩn nếu chưa có.
+     * Dùng khi kích hoạt nhân viên, khi xem quỹ phép và trong job nền đầu năm. Trả về id (null nếu chưa vào làm).
+     */
+    public Long ensureBalance(long employeeId, int year) {
+        Long existing = jdbc.query("SELECT id FROM leave_balance WHERE employee_id = ? AND balance_year = ?",
+                rs -> rs.next() ? rs.getLong(1) : null, employeeId, year);
+        if (existing != null) {
+            return existing;
+        }
+        Map<String, Object> e = jdbc.queryForMap("SELECT hire_date, status FROM employee WHERE id = ?", employeeId);
+        LocalDate hire = ((java.sql.Date) e.get("hire_date")).toLocalDate();
+        if (hire.getYear() > year || "TERMINATED".equals(e.get("status"))) {
+            return null;
+        }
+        BigDecimal accrued = annualEntitlement(hire, year);
+        jdbc.update("""
+                INSERT INTO leave_balance(employee_id, balance_year, accrued_days) VALUES (?, ?, ?)
+                ON CONFLICT (employee_id, balance_year) DO NOTHING
+                """, employeeId, year, accrued);
+        Long id = jdbc.queryForObject("SELECT id FROM leave_balance WHERE employee_id = ? AND balance_year = ?", Long.class, employeeId, year);
+        jdbc.update("INSERT INTO leave_balance_txn(balance_id, txn_type, delta_days, reason) VALUES (?, 'ACCRUAL', ?, ?)",
+                id, accrued, "Cấp phép năm " + year + " theo thâm niên/tháng làm việc");
+        return id;
+    }
+
     private Long balanceId(long employeeId, int year, boolean create) {
         Long id = jdbc.query("SELECT id FROM leave_balance WHERE employee_id = ? AND balance_year = ?",
                 rs -> rs.next() ? rs.getLong(1) : null, employeeId, year);
@@ -357,6 +411,10 @@ public class LeaveService {
 
     /** Số dư còn lại = đầu kỳ + tích lũy + điều chỉnh − đã dùng − đang chờ duyệt (trừ chính đơn đang xét). */
     private BigDecimal remaining(long employeeId, int year, Long excludeRequest) {
+        int thisYear = Vn.today().getYear();
+        if (year >= thisYear && year <= thisYear + 1) {
+            ensureBalance(employeeId, year);
+        }
         BigDecimal base = jdbc.query("""
                 SELECT opening_days + accrued_days + adjusted_days - used_days FROM leave_balance WHERE employee_id = ? AND balance_year = ?
                 """, rs -> rs.next() ? rs.getBigDecimal(1) : BigDecimal.ZERO, employeeId, year);
@@ -489,6 +547,10 @@ public class LeaveService {
 
     private Map<String, Object> balanceView(long employeeId, int year) {
         Map<String, Object> emp = jdbc.queryForMap("SELECT code, full_name FROM employee WHERE id = ?", employeeId);
+        int thisYear = Vn.today().getYear();
+        if (year >= thisYear && year <= thisYear + 1) {
+            ensureBalance(employeeId, year);
+        }
         List<Map<String, Object>> rows = jdbc.queryForList("SELECT * FROM leave_balance WHERE employee_id = ? AND balance_year = ?", employeeId, year);
         Map<String, Object> out = new LinkedHashMap<>();
         BigDecimal opening = BigDecimal.ZERO, accrued = BigDecimal.ZERO, used = BigDecimal.ZERO, adjusted = BigDecimal.ZERO;
@@ -542,11 +604,33 @@ public class LeaveService {
         if (delta.signum() == 0) {
             throw BusinessException.unprocessable("VALIDATION_ERROR", "Số ngày điều chỉnh phải khác 0");
         }
+        if (delta.abs().compareTo(BigDecimal.valueOf(60)) > 0) {
+            throw BusinessException.unprocessable("VALIDATION_ERROR", "Mỗi lần chỉ điều chỉnh tối đa 60 ngày");
+        }
+        long balEmp = ((Number) b.get("employee_id")).longValue();
+        int balYear = ((Number) b.get("balance_year")).intValue();
+        BigDecimal left = remaining(balEmp, balYear, null);
+        if (left.add(delta).signum() < 0) {
+            throw BusinessException.unprocessable("NEGATIVE_BALANCE",
+                    "Điều chỉnh làm số dư phép âm (hiện còn " + left.stripTrailingZeros().toPlainString() + " ngày)");
+        }
         jdbc.update("UPDATE leave_balance SET adjusted_days = adjusted_days + ?, version = version + 1 WHERE id = ?", delta, b.get("id"));
         jdbc.update("INSERT INTO leave_balance_txn(balance_id, txn_type, delta_days, reason, created_by) VALUES (?, 'ADJUST', ?, ?, ?)",
                 b.get("id"), delta, reason, Principals.current().userId());
         audit.success("ADJUST_LEAVE_BALANCE", "leave_balance", b.get("id"), reason, null, Map.of("delta", delta));
         return balanceView(((Number) b.get("employee_id")).longValue(), ((Number) b.get("balance_year")).intValue());
+    }
+
+    /** Điều chỉnh theo nhân viên + năm; tự tạo quỹ phép nếu chưa có (vd. nhân viên mới). */
+    @Transactional
+    public Map<String, Object> adjustBalanceFor(long employeeId, int year, BigDecimal delta, String reason) {
+        Principals.requireRole("HR");
+        com.hrflow.common.util.Validate.year(year);
+        Long id = ensureBalance(employeeId, year);
+        if (id == null) {
+            id = balanceId(employeeId, year, true);
+        }
+        return adjustBalance(id, delta, reason);
     }
 
     private static Long asLong(Object o) {
