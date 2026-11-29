@@ -15,6 +15,10 @@ HRFlow quản lý toàn bộ vòng đời nhân sự và tính lương cho doanh
 | Triển khai | Docker Compose (db, backend, frontend/nginx, Mailpit) |
 | API | OpenAPI 3.1.0, 143 đường dẫn / 175 thao tác |
 
+### Quản lý dự án
+
+Nhóm làm theo Scrum với 3 sprint (07/09–04/10, 05/10–01/11, 02/11–02/12/2026), theo dõi bằng bảng Kanban. Product Backlog có 51 User Story với tiêu chí chấp nhận Gherkin; 49/51 User Story đã hoàn thành, còn lại báo cáo Word và buổi demo. Nhóm còn 4 thành viên từ giữa tháng 11. Chi tiết, cùng Q&A log, PCL và AI Audit Log: `docs/quan_ly_du_an/`.
+
 ## 2. Chức năng đã hoàn thành
 
 | Nhóm | Nội dung chính |

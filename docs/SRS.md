@@ -6,11 +6,11 @@
 |---|---|
 | Tên dự án | HRFlow – Enterprise Human Resource & Automated Payroll System |
 | Doanh nghiệp mô phỏng | HNQ Media – doanh nghiệp truyền thông và tiếp thị số |
-| Phiên bản tài liệu | 3.4 – Đổi phương thức chấm công sang máy chấm công tại quầy (kiosk): quét QR cá nhân động trên điện thoại nhân viên → chụp ảnh minh chứng tại quầy (DEC-10) |
+| Phiên bản tài liệu | 3.5 – Đồng bộ với tài liệu quản lý dự án (`docs/quan_ly_du_an/`); nội dung yêu cầu giữ nguyên bản 3.4 (chấm công tại quầy – DEC-10) |
 | Trạng thái | ĐÃ CHỐT – đồng bộ với `company_profile.md`, `permission_matrix.md`, `payroll_rules.md`; mã FR liền mạch FR-01…FR-33; các giả định mô phỏng/ngoài MVP được ghi rõ tại Mục 11 |
-| Ngày cập nhật | 21/11/2026 |
+| Ngày cập nhật | 30/11/2026 |
 | Ngôn ngữ | Tiếng Việt; tên trạng thái, role và mã yêu cầu giữ bằng tiếng Anh khi cần |
-| Nhóm thực hiện | Hồ Thị Gia Hân; Đặng Minh Hiếu; Trần Thị Lệ Hoa; Nguyễn Hoàng Phương Ngân; Hồ Vinh Quan |
+| Nhóm thực hiện | Hồ Thị Gia Hân (trưởng nhóm, Product Owner); Đặng Minh Hiếu; Trần Thị Lệ Hoa; Nguyễn Hoàng Phương Ngân; Hồ Vinh Quan (rời nhóm khoảng giữa tháng 11/2026) |
 
 > **Quy tắc đọc tài liệu:** SRS này mô tả yêu cầu và kết quả hệ thống phải đáp ứng, không thay thế tài liệu quy chế nghiệp vụ. `company_profile.md`, `payroll_rules.md` (v3.0) và `permission_matrix.md` (v1.1) là baseline nghiệp vụ đã chốt. Khi SRS hoặc tài liệu kỹ thuật có nội dung khác baseline, không tự ý chọn cách xử lý; ghi nhận mâu thuẫn và xin xác nhận trước khi thiết kế/triển khai.
 
@@ -27,6 +27,7 @@
 | 3.2 | 03/11/2026 | Nhóm dự án | Gộp chấm công QR/ảnh vào FR-07 (MVP); đánh lại toàn bộ mã FR liền mạch FR-01…FR-33; cập nhật tham chiếu, phạm vi MVP, SIM-03, DEC-09, ma trận truy vết và luồng nghiệp vụ |
 | 3.3 | 13/11/2026 | Nhóm dự án | Đồng bộ với baseline đã chốt: bỏ trạng thái `CONFLICT_HOLD` (kỳ có lương Director giữ `CALCULATED`, chặn `APPROVE` theo OPEN-05); FR-07 MVP là chấm công cơ bản, QR động + ảnh minh chứng về nhóm mở rộng; chỉ HR cấp QR; sửa DEC-02, DEC-09, BR-10, BR-21, SIM-03 |
 | 3.4 | 21/11/2026 | Nhóm dự án | Change request chấm công (DEC-10): thay luồng "điện thoại quét QR của điểm chấm công + tự chụp ảnh" bằng luồng **máy chấm công tại quầy** – nhân viên hiển thị QR cá nhân động trên điện thoại, máy quầy (camera) quét mã rồi chụp ảnh minh chứng ngay tại quầy, hệ thống ghi công. Chấm công tại quầy là phương thức chính thức của MVP; bổ sung tài khoản thiết bị `KIOSK` (không phải role nền tảng thứ năm); bỏ chức năng HR cấp QR cho điểm chấm công và mã ngắn; viết lại FR-07; sửa Mục 1.4, 2.3, 2.4, 2.6, 2.7, 4.1, 4.4, NFR-01, BR-10, Mục 8, 9.2, 10, 11, 12; thêm PM-21…PM-23 |
+| 3.5 | 30/11/2026 | Hồ Thị Gia Hân | Không đổi yêu cầu. Bổ sung tham chiếu tới tài liệu quản lý dự án: Product Backlog (User Story + Gherkin, ánh xạ FR → US), kế hoạch 3 sprint, bảng Kanban, Q&A log, PCL, AI Audit Log (Mục 1.5, 11.1, 12.3, 12.5); ghi nhận thay đổi nhân sự nhóm; cập nhật UR-24, UR-26 trong ma trận truy vết |
 
 ## Mục lục
 
@@ -77,7 +78,7 @@ HRFlow **không** thay thế CRM, quản lý dự án, kế toán hoặc hệ th
 | Đối tượng | Cách sử dụng SRS |
 |---|---|
 | Giảng viên/khách hàng giả định | Xác nhận phạm vi, tính hợp lý, tiêu chí nghiệm thu |
-| Product Owner/trưởng nhóm | Phân rã backlog, Use Case, kế hoạch Sprint |
+| Product Owner/trưởng nhóm | Phân rã backlog, Use Case, kế hoạch Sprint (`docs/quan_ly_du_an/product_backlog_gherkin.md`, `sprint_plan.md`) |
 | Frontend | Màn hình, trường nhập, trạng thái, phản hồi lỗi |
 | Backend | Nghiệp vụ, kiểm tra quyền, chuyển trạng thái, API |
 | Thiết kế CSDL | Thực thể, quan hệ, lịch sử hiệu lực, grant, audit |
@@ -133,6 +134,7 @@ SRS mô tả **điều hệ thống phải làm**; tên bảng, endpoint, packag
 2. `payroll_rules.md` (v3.0) – quy tắc tính lương.
 3. `permission_matrix.md` (v1.1) – ma trận quyền nghiệp vụ.
 4. SRS các phiên bản trước và mẫu SRS tham khảo bố cục.
+5. Tài liệu quản lý dự án trong `docs/quan_ly_du_an/`: Product Backlog (mỗi FR được tách thành User Story có tiêu chí chấp nhận Gherkin), kế hoạch 3 sprint, bảng Kanban, Q&A log (`qa_log.md`), PCL, AI Audit Log. Các tài liệu này **không** thay đổi yêu cầu; khi có khác biệt, SRS và ba tài liệu baseline được ưu tiên.
 
 Thứ tự ưu tiên khi có khác biệt: (1) pháp luật bắt buộc và thỏa thuận hợp pháp có lợi hơn cho người lao động; (2) hợp đồng/quyết định lương và quy chế đã được HNQ phê duyệt; (3) `company_profile.md`; (4) `payroll_rules.md` và `permission_matrix.md` theo phạm vi từng tài liệu; (5) SRS và tài liệu kỹ thuật. Nếu chưa đủ căn cứ pháp lý hoặc xử lý xung đột lợi ích, hệ thống yêu cầu người có thẩm quyền xác minh; không tự lấy giá trị mặc định.
 
@@ -1316,9 +1318,9 @@ MVP đạt khi hoàn thành các chức năng sau **và** qua các ca kiểm th�
 | UR-21 | Bảo vệ dữ liệu cá nhân/lương | FR-01, FR-02, FR-18, FR-22, FR-33 | BR-02, BR-03, BR-20 | NFR-01/02/04, PM-02, PM-05, PM-19 |
 | UR-22 | API nhất quán cho FE/BE | FR-26 | BR-30 | AC-FR-20; Mục 4.2; kiểm tra OpenAPI/contract test |
 | UR-23 | Tác vụ nền không chặn request | FR-18, FR-20, FR-25 | — | PERF-05, NFR-09 (mục 5), Mục 4.4 |
-| UR-24 | Kiểm thử đủ cho chức năng rủi ro cao | Tất cả FR trọng yếu | Tất cả BR liên quan | NFR-06; P/B/PM (Mục 8.1) |
+| UR-24 | Kiểm thử đủ cho chức năng rủi ro cao | Tất cả FR trọng yếu | Tất cả BR liên quan | NFR-06; P/B/PM (Mục 8.1); Scenario Gherkin trong Product Backlog |
 | UR-25 | Khả dụng và khôi phục | — (phi chức năng) | — | NFR-05; bài diễn tập restore |
-| UR-26 | Truy vết đóng góp, kiểm soát thay đổi | — (quy trình phát triển) | — | NFR-06/08; PR, CI, README |
+| UR-26 | Truy vết đóng góp, kiểm soát thay đổi | — (quy trình phát triển) | — | NFR-06/08; PR, CI, README; PCL, Q&A log, AI Audit Log (`docs/quan_ly_du_an/`) |
 | UR-27 | Quản lý quỹ phép | FR-28, FR-08 | BR-26 | AC-FR-22 |
 | UR-28 | Lịch làm việc, lịch lễ, giờ chuẩn | FR-29, FR-05 | BR-09 | AC-FR-23, B01, B02 |
 | UR-29 | Chốt công và snapshot nguồn | FR-30 | BR-23 | AC-FR-24, B04, B19 |
@@ -1375,7 +1377,7 @@ MVP đạt khi hoàn thành các chức năng sau **và** qua các ca kiểm th�
 
 ## 11.1. Nhật ký quyết định (DEC)
 
-Các quyết định dưới đây là quyết định đã chốt cho baseline SRS 3.1. Mọi thay đổi sau khi đóng băng phải được ghi nhận như change request và đánh giá tác động tới FR/BR, Use Case, ERD, OpenAPI và test.
+Các quyết định dưới đây là quyết định đã chốt cho baseline SRS 3.1. Mọi thay đổi sau khi đóng băng phải được ghi nhận như change request và đánh giá tác động tới FR/BR, Use Case, ERD, OpenAPI và test. Câu hỏi dẫn tới từng quyết định, cùng các quyết định kỹ thuật nhỏ hơn (Q-01…Q-34), được ghi trong `docs/quan_ly_du_an/qa_log.md`; câu hỏi xin ý kiến giảng viên ghi ở mục 3 của file đó.
 
 | Mã | Quyết định | Ảnh hưởng | Trạng thái |
 |---|---|---|---|
@@ -1466,7 +1468,7 @@ Các mục dưới đây **không phải quyết định chặn đóng băng SRS
 
 ## 12.3. Quy định cập nhật tài liệu
 
-1. Ghi lý do và người đề xuất trong decision log/backlog.
+1. Ghi lý do và người đề xuất trong bảng DEC (Mục 11.1) hoặc `docs/quan_ly_du_an/qa_log.md`; thêm hoặc sửa User Story tương ứng trong `docs/quan_ly_du_an/product_backlog_gherkin.md`.
 2. Xác định tác động tới `company_profile.md`, `payroll_rules.md`, `permission_matrix.md`.
 3. Nếu đổi chính sách nghiệp vụ, cập nhật baseline trước hoặc đồng thời SRS.
 4. Cập nhật UR/FR/NFR/BR và traceability.
@@ -1519,3 +1521,27 @@ Từ bản **3.2**, mã FR được đánh **liền mạch FR-01 … FR-33**. B�
 ---
 
 **Kết thúc tài liệu SRS HRFlow phiên bản 3.3 – Baseline đã chốt, đồng bộ với ba tài liệu nghiệp vụ (mã FR liền mạch FR-01…FR-33).**
+
+## 12.5. Ánh xạ FR → User Story (Product Backlog)
+
+Product Backlog tách các FR thành 51 User Story (US-01…US-51) có tiêu chí chấp nhận Gherkin, xem `docs/quan_ly_du_an/product_backlog_gherkin.md`.
+
+| FR | User Story | FR | User Story |
+|---|---|---|---|
+| FR-01 | US-07, US-11 | FR-18 | US-37 |
+| FR-02 | US-08 | FR-19 | US-38 |
+| FR-03 | US-12 | FR-20 | US-39 |
+| FR-04 | US-13 | FR-21 | US-40 |
+| FR-05 | US-14 | FR-22 | US-42 |
+| FR-06 | US-15 | FR-23 | US-33 |
+| FR-07 | US-18, US-19, US-20 | FR-24 | US-36 |
+| FR-08 | US-23 | FR-25 | US-14, US-44 |
+| FR-09 | US-26, US-27 | FR-26 | US-43 |
+| FR-10 | US-21 | FR-27 | US-31 |
+| FR-11 | US-28 | FR-28 | US-24, US-25 |
+| FR-12 | US-29 | FR-29 | US-20, US-22 |
+| FR-13 | US-30 | FR-30 | US-22 |
+| FR-14 | US-31 | FR-31 | US-10 |
+| FR-15 | US-27, US-32 | FR-32 | US-09 |
+| FR-16 | US-33 | FR-33 | US-16 |
+| FR-17 | US-34, US-35 | NFR-01, NFR-06, NFR-07, NFR-08 | US-07, US-11, US-41, US-45…US-49 |

@@ -17,3 +17,7 @@ Ba file trong thư mục này là các bản đề xuất chốt làm baseline �
 ## Lưu ý trước khi chốt chính thức
 
 Các file này chuẩn hóa baseline nghiệp vụ. Chúng chưa thay thế việc đối chiếu với `database_design.md`, code/migration và SRS hiện có. Khi bắt đầu tài liệu kỹ thuật, nếu phát hiện khác biệt, ưu tiên ghi nhận và sửa có kiểm soát thay vì âm thầm thay đổi quy tắc.
+
+## Tài liệu quản lý dự án
+
+Product Backlog (Gherkin), 3 sprint, bảng Kanban, Q&A log, PCL và AI Audit Log nằm trong thư mục [`quan_ly_du_an/`](quan_ly_du_an/README.md).
