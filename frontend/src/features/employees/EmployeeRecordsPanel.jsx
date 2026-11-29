@@ -193,10 +193,16 @@ export function EmployeeRecordsPanel({ employeeId, onChanged }) {
         { name: 'note', label: 'Ghi chú', half: true },
       ],
       initial: () => ({ effectiveFrom: todayIso(), residency: 'RESIDENT', method: 'PROGRESSIVE', status: 'CONFIRMED' }),
-      submit: (v) => recordsApi.addTaxProfile(employeeId, {
-        effectiveFrom: v.effectiveFrom, residency: v.residency, method: v.method, taxCode: txt(v.taxCode),
-        commitment08: Boolean(v.commitment08), commitmentDocRef: txt(v.commitmentDocRef), status: v.status, note: txt(v.note),
-      }),
+      submit: (v) => {
+        const taxCode = txt(v.taxCode);
+        if (taxCode && !/^(?:\d{10}|\d{13}|\d{10}-\d{3})$/.test(taxCode)) {
+          throw new Error('Mã số thuế phải gồm 10 hoặc 13 chữ số.');
+        }
+        return recordsApi.addTaxProfile(employeeId, {
+          effectiveFrom: v.effectiveFrom, residency: v.residency, method: v.method, taxCode,
+          commitment08: Boolean(v.commitment08), commitmentDocRef: txt(v.commitmentDocRef), status: v.status, note: txt(v.note),
+        });
+      },
       reload: () => after(taxes),
     },
     schedule: {
