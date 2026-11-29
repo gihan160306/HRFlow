@@ -124,7 +124,7 @@ CI (GitHub Actions, `.github/workflows/ci.yml`) tự chạy 4 job khi push/mở 
 | File | Nội dung |
 |---|---|
 | [docs/SRS.md](docs/SRS.md) | Đặc tả yêu cầu phần mềm |
-| [docs/openapi-spec.yaml](docs/openapi-spec.yaml) | Hợp đồng API (OpenAPI 3.1.0, 142 đường dẫn / 174 thao tác) |
+| [docs/openapi-spec.yaml](docs/openapi-spec.yaml) | Hợp đồng API (OpenAPI 3.1.0, 143 đường dẫn / 175 thao tác) |
 | [docs/company_profile.md](docs/company_profile.md) | Hồ sơ công ty, cơ cấu, chính sách lương/phụ cấp, tuyến duyệt PTO/OT (baseline) |
 | [docs/permission_matrix.md](docs/permission_matrix.md) | Ma trận phân quyền vai trò × chức năng (baseline) |
 | [docs/payroll_rules.md](docs/payroll_rules.md) | Công thức lương, thuế, bảo hiểm, OT kèm ví dụ số (baseline) |

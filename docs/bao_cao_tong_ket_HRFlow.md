@@ -13,7 +13,7 @@ HRFlow quản lý toàn bộ vòng đời nhân sự và tính lương cho doanh
 | Frontend | React 18, Vite 6, React Router 7, Tailwind |
 | Xác thực / phân quyền | JWT có thu hồi (token_version), RBAC, quyền lương VIEW/PREPARE/APPROVE/LOCK |
 | Triển khai | Docker Compose (db, backend, frontend/nginx, Mailpit) |
-| API | OpenAPI 3.1.0, 142 đường dẫn |
+| API | OpenAPI 3.1.0, 143 đường dẫn / 175 thao tác |
 
 ## 2. Chức năng đã hoàn thành
 
