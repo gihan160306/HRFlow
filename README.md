@@ -4,8 +4,6 @@ Hệ thống quản lý nhân sự doanh nghiệp và tính lương tự động
 Số hóa quy trình: hồ sơ nhân sự → chấm công/nghỉ phép → tính lương, thuế, bảo hiểm → xuất phiếu lương PDF,
 thay cho quản lý thủ công bằng Excel.
 
-> Các mục đánh dấu `TODO` là chỗ nhóm cần điền khi đã chốt công nghệ (xem `docs/ARCHITECTURE.md`).
-
 ## Tính năng
 
 | Mức | Nội dung |
@@ -28,24 +26,43 @@ graph LR
 - Frontend chỉ gọi Backend. Hợp đồng API nằm ở [docs/openapi-spec.yaml](docs/openapi-spec.yaml) (Contract-First, đổi API phải sửa file này trước, qua Pull Request).
 - Tham số pháp luật (biểu thuế, tỷ lệ bảo hiểm, hệ số OT) lưu trong cấu hình theo ngày hiệu lực, không hard-code.
 
-Công nghệ: `TODO` (backend / frontend / database / worker / PDF).
+Công nghệ:
+
+| Thành phần | Công nghệ |
+|---|---|
+| Backend | Java 21, Spring Boot 3, Spring Security (JWT), JdbcTemplate, Flyway |
+| Database | PostgreSQL 16 (trigger khóa kỳ lương, ràng buộc hiệu lực theo ngày) |
+| Frontend | React 18, Vite 6, React Router 7, Tailwind CSS |
+| Job nền | `@Scheduled` trong backend: sinh phiếu lương PDF (30 giây/lần), bảo trì hằng ngày 00:05 (chốt nghỉ việc tới hạn, trạng thái hợp đồng, điều chuyển tương lai, cấp phép năm) |
+| PDF | Backend `SimplePdf` (phiếu lương lưu trữ) + `jspdf`/`html2canvas` ở trình duyệt (hợp đồng, phiếu lương in) |
+| Triển khai | Docker Compose: `db`, `backend`, `frontend` (nginx proxy `/api`), `mailpit` (profile dev) |
 
 ## Chạy trên máy
 
 Yêu cầu: Docker và Docker Compose.
 
 ```bash
-cp .env.example .env          # điền các biến còn trống (TODO)
+cp .env.example .env          # điền DB_PASSWORD và APP_JWT_SECRET (openssl rand -base64 48)
 docker compose up -d --build
 ```
 
 | Dịch vụ | Địa chỉ |
 |---|---|
-| Web | `TODO http://localhost:<port>` |
-| API | `TODO http://localhost:<port>/api/v1` |
-| Tài liệu API | `TODO` (render từ `docs/openapi-spec.yaml`) |
+| Web | `http://localhost:3000` (đổi bằng `FRONTEND_PORT`) |
+| API | `http://localhost:8000/api/v1` (đổi bằng `BACKEND_PORT`) |
+| Tài liệu API | `docs/openapi-spec.yaml`; Swagger UI `http://localhost:8000/swagger-ui.html` chỉ bật khi đặt `API_DOCS_ENABLED=true` |
 
-Nạp dữ liệu demo: `TODO <lệnh seed>` (gồm tài khoản 4 vai trò, phòng ban, biểu thuế, bảo hiểm và bộ 500 nhân viên để kiểm tra hiệu năng).
+Nạp dữ liệu demo: tự động khi backend khởi động lần đầu (Flyway `V20`–`V26`): 100 nhân viên, tài khoản các vai trò, phòng ban,
+biểu thuế, bảo hiểm, lịch lễ 2026–2027, lịch sử chấm công và 3 kỳ lương đã khóa (08–10/2026).
+
+Sao lưu / khôi phục dữ liệu:
+
+```bash
+docker compose exec db pg_dump -U hr_payroll -d hr_payroll -Fc > backup.dump                     # sao lưu
+docker compose stop backend
+docker compose exec -T db pg_restore -U hr_payroll -d hr_payroll --clean --if-exists < backup.dump  # khôi phục
+docker compose start backend
+```
 
 Tài khoản demo (mật khẩu `password123`; dữ liệu tạo bởi migration Flyway `V20`/`V21`):
 
@@ -72,11 +89,14 @@ docker compose down -v           # tắt và XÓA dữ liệu
 
 | Lệnh | Phạm vi |
 |---|---|
-| `TODO <unit test backend>` | Unit test, mục tiêu coverage ≥ 60% (ưu tiên engine lương, thuế, bảo hiểm, OT, workflow duyệt) |
-| `TODO <integration test>` | Phân quyền theo ma trận, cách ly dữ liệu giữa nhân viên |
-| `TODO npx playwright test` | E2E: đăng nhập → tạo PTO → duyệt → tính lương → sinh phiếu lương PDF |
+| `cd backend && ./mvnw test` | Unit test engine lương, thuế, bảo hiểm, OT, chấm công, khấu trừ |
+| `python test/kiosk_attendance_api_test.py` | Kiểm thử API chấm công tại quầy (cần backend đang chạy, `HRFLOW_API=http://localhost:8000/api/v1`) |
+| `python test/regression/run_all.py` | Bộ hồi quy API toàn hệ thống (phân quyền, validate, luồng PTO/OT/lương). Ghi dữ liệu thật: sao lưu CSDL trước khi chạy |
+| `cd frontend && npm run build && npm audit --omit=dev` | Build production và kiểm tra lỗ hổng thư viện |
 
-CI (GitHub Actions) tự chạy build và test khi mở Pull Request; không merge nếu test đỏ.
+Báo cáo kiểm thử gần nhất: [docs/test_report_full_2026-11-29.md](docs/test_report_full_2026-11-29.md).
+
+CI (GitHub Actions, `.github/workflows/ci.yml`) tự chạy build + unit test backend, build + audit frontend và build Docker image khi push/mở Pull Request vào `main`/`dev`; không merge nếu CI đỏ.
 
 ## Quy trình Git
 
