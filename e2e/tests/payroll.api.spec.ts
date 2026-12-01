@@ -1,22 +1,42 @@
-import { test, expect } from '@playwright/test';
-import { USERS, call, codeOf, login, uniq } from './helpers';
+import { test, expect, APIRequestContext } from '@playwright/test';
+import { USERS, addDays, call, codeOf, login, uniq, vnToday } from './helpers';
+
+/** Năm/tháng của tháng cách tháng hiện tại `n` tháng (theo giờ Việt Nam). */
+function monthFromNow(n: number): { year: number; month: number } {
+  const [y, m] = vnToday().split('-').map(Number);
+  const idx = y * 12 + (m - 1) + n;
+  return { year: Math.floor(idx / 12), month: (idx % 12) + 1 };
+}
+
+/** Kỳ lương của tháng kế tiếp (luôn chưa kết thúc): dùng kỳ đã có hoặc tạo mới, không phụ thuộc ngày chạy CI. */
+async function openFuturePeriod(request: APIRequestContext, hr: string): Promise<number> {
+  const { year, month } = monthFromNow(1);
+  const list = (await call(request, 'GET', '/payroll/periods', hr)).body as any[];
+  const found = list.find((p) => Number(p.year) === year && Number(p.month) === month);
+  if (found) return found.id;
+  const c = await call(request, 'POST', '/payroll/periods', hr, { year, month });
+  expect(c.status, `tạo kỳ lương ${month}/${year}: ${JSON.stringify(c.body)?.slice(0, 200)}`).toBe(201);
+  return c.body.id;
+}
 
 test.describe('Kỳ lương, phiếu lương, adjustment, tham số, báo cáo', () => {
   test('PAY-34/07a/07b: tạo kỳ lương — tháng sai, quá tương lai, kỳ cũ hơn kỳ đã khóa, sai quyền', async ({ request }) => {
     const hr = await login(request, USERS.hr);
     expect((await call(request, 'POST', '/payroll/periods', hr, { year: 2026, month: 13, payDate: '2026-08-05' })).status).toBe(422);
-    expect((await call(request, 'POST', '/payroll/periods', hr, { year: 2027, month: 6, payDate: '2027-07-05' })).status).toBe(422);
+    expect((await call(request, 'POST', '/payroll/periods', hr, { ...monthFromNow(3), payDate: addDays(vnToday(), 120) })).status).toBe(422);
     expect(codeOf(await call(request, 'POST', '/payroll/periods', hr, { year: 2026, month: 6, payDate: '2026-07-05' }))).toBe('PERIOD_OUT_OF_ORDER');
     expect((await call(request, 'POST', '/payroll/periods', await login(request, USERS.emp), { year: 2026, month: 12 })).status).toBe(403);
   });
 
   test('PAY-07..11: tính lương khi chưa chốt công bị chặn; Giám đốc không chốt công; kỳ chưa kết thúc không chốt được', async ({ request }) => {
     const hr = await login(request, USERS.hr);
-    expect((await call(request, 'POST', '/payroll/periods/1/calculate', hr, {})).status).toBe(422);
-    expect((await call(request, 'POST', '/payroll/periods/1/close-timesheet', await login(request, USERS.director), {})).status).toBe(403);
-    const r = await call(request, 'POST', '/payroll/periods/1/close-timesheet', hr, {});
+    // Dùng kỳ của tháng kế tiếp (luôn chưa kết thúc) để test đúng ở mọi ngày chạy
+    const pid = await openFuturePeriod(request, hr);
+    expect((await call(request, 'POST', `/payroll/periods/${pid}/calculate`, hr, {})).status).toBe(422);
+    expect((await call(request, 'POST', `/payroll/periods/${pid}/close-timesheet`, await login(request, USERS.director), {})).status).toBe(403);
+    const r = await call(request, 'POST', `/payroll/periods/${pid}/close-timesheet`, hr, {});
     expect([409, 422]).toContain(r.status);
-    const pre = await call(request, 'GET', '/payroll/periods/1/precheck', hr);
+    const pre = await call(request, 'GET', `/payroll/periods/${pid}/precheck`, hr);
     expect(pre.status).toBe(200);
     expect(pre.body.issues.some((i: any) => /chưa kết thúc/.test(i.message))).toBe(true);
   });

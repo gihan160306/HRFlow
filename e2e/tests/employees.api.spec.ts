@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { USERS, call, codeOf, login, uniq } from './helpers';
+import { USERS, addDays, call, codeOf, login, uniq, vnToday } from './helpers';
 
 function body(extra: Record<string, unknown> = {}) {
   const u = uniq();
@@ -109,10 +109,10 @@ test.describe('Hồ sơ nhân viên', () => {
     const e = await call(request, 'POST', '/employees', hr, body());
     const id = e.body.summary.id;
     expect((await call(request, 'POST', `/employees/${id}/terminate`, hr, { terminationDate: '2026-10-01', reason: 'x' })).status).toBe(422);
-    const fut = await call(request, 'POST', `/employees/${id}/terminate`, hr, { terminationDate: '2026-12-31', reason: 'Hết hợp đồng' });
+    const fut = await call(request, 'POST', `/employees/${id}/terminate`, hr, { terminationDate: addDays(vnToday(), 30), reason: 'Hết hợp đồng' });
     expect(fut.status).toBe(200);
     expect(fut.body.summary.status).not.toBe('TERMINATED');
-    const now = new Date().toISOString().slice(0, 10);
+    const now = vnToday();
     const t = await call(request, 'POST', `/employees/${id}/terminate`, hr, { terminationDate: now, reason: 'Thôi việc' });
     expect(t.body.summary.status).toBe('TERMINATED');
     expect((await call(request, 'POST', `/employees/${id}/terminate`, hr, { terminationDate: now, reason: 'x' })).status).toBe(409);

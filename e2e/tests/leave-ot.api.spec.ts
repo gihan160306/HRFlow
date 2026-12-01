@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { USERS, call, codeOf, login } from './helpers';
+import { USERS, addDays, call, codeOf, login, nextDow, nextWorkday, vnToday } from './helpers';
 
 const lv = (extra: Record<string, unknown> = {}) => ({ leaveTypeId: 1, unit: 'FULL_DAY', startDate: '2026-12-14', endDate: '2026-12-14', reason: 'kiểm thử', ...extra });
 const E = (n: number) => `nv0${n}@hnqmedia.example`;
@@ -13,7 +13,7 @@ test.describe('Nghỉ phép', () => {
     expect((await call(request, 'POST', '/leave-requests', t, lv({ endDate: '2027-06-30' }))).status).toBe(422);
     expect(codeOf(await call(request, 'POST', '/leave-requests?submit=true', t, lv({ leaveTypeId: 4 })))).toBe('EVIDENCE_REQUIRED');
     expect((await call(request, 'POST', '/leave-requests?submit=true', t, lv({ leaveTypeId: 99 }))).status).toBe(422);
-    expect(codeOf(await call(request, 'POST', '/leave-requests?submit=true', t, lv({ startDate: '2026-12-01', endDate: '2026-12-31' })))).toBe('INSUFFICIENT_BALANCE');
+    expect(codeOf(await call(request, 'POST', '/leave-requests?submit=true', t, lv({ startDate: '2026-12-03', endDate: '2026-12-31' })))).toBe('INSUFFICIENT_BALANCE');
     expect((await call(request, 'POST', '/leave-requests?submit=true', t, lv({ unit: 'HOURS', startTime: '15:00', endTime: '13:00' }))).status).toBe(422);
     expect((await call(request, 'POST', '/leave-requests?submit=true', t, lv({ unit: 'XYZ' }))).status).toBe(422);
   });
@@ -35,9 +35,9 @@ test.describe('Nghỉ phép', () => {
     expect(rej.body.status).toBe('REJECTED');
     expect((await call(request, 'POST', `/leave-requests/${d.body.id}/approve`, lead, { reason: 'x' })).status).toBe(409);
     const pend = await call(request, 'POST', '/leave-requests?submit=true', t, lv({ startDate: '2026-12-23', endDate: '2026-12-24' }));
-    expect(Number((await call(request, 'GET', '/leave-balances/me', t)).body.pendingDays)).toBe(2);
+    expect(Number((await call(request, 'GET', '/leave-balances/me?year=2026', t)).body.pendingDays)).toBe(2);
     await call(request, 'POST', `/leave-requests/${pend.body.id}/cancel`, t, {});
-    expect(Number((await call(request, 'GET', '/leave-balances/me', t)).body.pendingDays)).toBe(0);
+    expect(Number((await call(request, 'GET', '/leave-balances/me?year=2026', t)).body.pendingDays)).toBe(0);
   });
 
   test('LEA-30..39: tự duyệt bị chặn; không thuộc tuyến duyệt bị chặn; duyệt trừ phép; hủy hoàn phép', async ({ request }) => {
@@ -47,15 +47,15 @@ test.describe('Nghỉ phép', () => {
     expect(codeOf(await call(request, 'POST', `/leave-requests/${l.body.id}/approve`, t, {}))).toBe('SELF_APPROVAL_FORBIDDEN');
     expect((await call(request, 'POST', `/leave-requests/${l.body.id}/approve`, await login(request, USERS.hr), {})).status).toBe(403);
     expect(codeOf(await call(request, 'POST', `/leave-requests/${l.body.id}/approve`, await login(request, USERS.ops), { backupReason: 'x' }))).toBe('PRIMARY_APPROVER_AVAILABLE');
-    const before = Number((await call(request, 'GET', '/leave-balances/me', t)).body.usedDays);
+    const before = Number((await call(request, 'GET', '/leave-balances/me?year=2026', t)).body.usedDays);
     const ap = await call(request, 'POST', `/leave-requests/${l.body.id}/approve`, lead, { reason: 'ok' });
     expect(ap.body.status).toBe('APPROVED');
-    expect(Number((await call(request, 'GET', '/leave-balances/me', t)).body.usedDays) - before).toBe(1);
+    expect(Number((await call(request, 'GET', '/leave-balances/me?year=2026', t)).body.usedDays) - before).toBe(1);
     expect((await call(request, 'POST', `/leave-requests/${l.body.id}/cancel`, t, {})).status).toBe(409);
     const cr = await call(request, 'POST', `/leave-requests/${l.body.id}/cancel-request`, t, { reason: 'Đổi kế hoạch' });
     expect(cr.body.kind).toBe('CANCEL_REQUEST');
     await call(request, 'POST', `/leave-requests/${cr.body.id}/approve`, lead, { reason: 'ok' });
-    expect(Number((await call(request, 'GET', '/leave-balances/me', t)).body.usedDays)).toBe(before);
+    expect(Number((await call(request, 'GET', '/leave-balances/me?year=2026', t)).body.usedDays)).toBe(before);
   });
 
   test('LV-14..22: nửa ngày, theo giờ, chồng ca/giờ', async ({ request }) => {
@@ -105,7 +105,11 @@ test.describe('Nghỉ phép', () => {
 });
 
 test.describe('Tăng ca (OT)', () => {
-  const sch = (extra: Record<string, unknown> = {}) => ({ title: 'OT Playwright', workDate: '2026-12-12', startTime: '18:00', endTime: '21:00', description: 'x', departmentId: 3, targetEmployeeIds: [56], ...extra });
+  const SAT1 = nextDow(6, 7); // thứ Bảy tới
+  const SUN1 = nextDow(0, 7); // Chủ nhật tới
+  const SAT2 = nextDow(6, 14); // thứ Bảy kế sau
+  const MON1 = nextWorkday(7); // ngày làm việc tới
+  const sch = (extra: Record<string, unknown> = {}) => ({ title: 'OT Playwright', workDate: SAT1, startTime: '18:00', endTime: '21:00', description: 'x', departmentId: 3, targetEmployeeIds: [56], ...extra });
 
   test('OT-20..27: lập lịch OT — ngày quá khứ, giờ sai, chưa chọn NV, ngoài team, vượt 4h/ngày, trùng giờ làm, sai vai trò', async ({ request }) => {
     const lead = await login(request, USERS.lead);
@@ -113,8 +117,8 @@ test.describe('Tăng ca (OT)', () => {
     expect((await call(request, 'POST', '/ot-schedules', lead, sch({ endTime: '07:00' }))).status).toBe(422);
     expect((await call(request, 'POST', '/ot-schedules', lead, sch({ targetEmployeeIds: [] }))).status).toBe(422);
     expect((await call(request, 'POST', '/ot-schedules', lead, sch({ targetEmployeeIds: [20] }))).status).toBe(403);
-    expect(codeOf(await call(request, 'POST', '/ot-schedules', lead, sch({ startTime: '06:00', endTime: '12:00', workDate: '2026-12-13' })))).toBe('OT_LIMIT_DAY');
-    expect(codeOf(await call(request, 'POST', '/ot-schedules', lead, sch({ workDate: '2026-12-07', startTime: '09:00', endTime: '11:00' })))).toBe('OT_OVERLAPS_SCHEDULE');
+    expect(codeOf(await call(request, 'POST', '/ot-schedules', lead, sch({ startTime: '06:00', endTime: '12:00', workDate: SUN1 })))).toBe('OT_LIMIT_DAY');
+    expect(codeOf(await call(request, 'POST', '/ot-schedules', lead, sch({ workDate: MON1, startTime: '09:00', endTime: '11:00' })))).toBe('OT_OVERLAPS_SCHEDULE');
     expect((await call(request, 'POST', '/ot-schedules', await login(request, USERS.emp), sch())).status).toBe(403);
     expect((await call(request, 'POST', '/ot-schedules', await login(request, USERS.admin), sch())).status).toBe(403);
   });
@@ -122,7 +126,7 @@ test.describe('Tăng ca (OT)', () => {
   test('OT-28..60: luồng đầy đủ — công bố, đăng ký, trùng, duyệt giảm giờ, tự duyệt, chồng giờ, hủy lịch, thông báo', async ({ request }) => {
     const lead = await login(request, USERS.lead);
     const t = await login(request, E(56));
-    const o = await call(request, 'POST', '/ot-schedules', lead, sch({ workDate: '2026-12-19' }));
+    const o = await call(request, 'POST', '/ot-schedules', lead, sch({ workDate: SAT2 }));
     expect(o.status).toBe(201);
     expect(o.body.dayType).toBe('WEEKLY_OFF');
     expect((await call(request, 'POST', '/ot-registrations', t, { scheduleId: o.body.id, consent: true })).status).toBe(409);
@@ -135,13 +139,13 @@ test.describe('Tăng ca (OT)', () => {
     expect(reg.body.registeredMinutes).toBe(120);
     expect((await call(request, 'POST', '/ot-registrations', t, { scheduleId: o.body.id, consent: true })).status).toBe(409);
     // lịch OT thứ hai chồng giờ với đăng ký đã có -> OT_OVERLAP
-    expect(codeOf(await call(request, 'POST', '/ot-schedules', lead, sch({ workDate: '2026-12-19', startTime: '19:00', endTime: '20:00' })))).toBe('OT_OVERLAP');
+    expect(codeOf(await call(request, 'POST', '/ot-schedules', lead, sch({ workDate: SAT2, startTime: '19:00', endTime: '20:00' })))).toBe('OT_OVERLAP');
     expect((await call(request, 'POST', `/ot-registrations/${reg.body.id}/approve`, lead, { approvedMinutes: 999 })).status).toBe(422);
     expect((await call(request, 'POST', `/ot-registrations/${reg.body.id}/approve`, t, {})).status).toBe(403);
     const ap = await call(request, 'POST', `/ot-registrations/${reg.body.id}/approve`, lead, { approvedMinutes: 60, reason: 'Chỉ cần 1 giờ' });
     expect(ap.body.approvedMinutes).toBe(60);
     expect((await call(request, 'POST', `/ot-registrations/${reg.body.id}/approve`, lead, {})).status).toBe(409);
-    expect((await call(request, 'POST', `/ot-registrations/${reg.body.id}/actual`, lead, { status: 'CONFIRMED', actualStart: '2026-12-19T11:00:00Z', actualEnd: '2026-12-19T12:00:00Z' })).status).toBe(422);
+    expect((await call(request, 'POST', `/ot-registrations/${reg.body.id}/actual`, lead, { status: 'CONFIRMED', actualStart: `${SAT2}T11:00:00Z`, actualEnd: `${SAT2}T12:00:00Z` })).status).toBe(422);
     const cancel = await call(request, 'POST', `/ot-schedules/${o.body.id}/cancel`, lead, {});
     expect(cancel.body.status).toBe('CANCELLED');
     const mine = await call(request, 'GET', '/ot-registrations/me', t);
@@ -158,7 +162,7 @@ test.describe('Tăng ca (OT)', () => {
     expect(a.body.minutes).toBe(120);
     expect(codeOf(await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-11-27T12:00:00Z', endAt: '2026-11-27T14:00:00Z', description: 'Trùng', evidence: 'x' }))).toBe('OT_OVERLAP');
     expect(codeOf(await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-11-26T02:00:00Z', endAt: '2026-11-26T04:00:00Z', description: 'Trong giờ làm', evidence: 'x' }))).toBe('OT_OVERLAPS_SCHEDULE');
-    expect((await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-12-27T12:00:00Z', endAt: '2026-12-27T14:00:00Z', description: 'x', evidence: 'x' })).status).toBe(422);
+    expect((await call(request, 'POST', '/ot-unscheduled', t, { startAt: `${addDays(vnToday(), 3)}T12:00:00Z`, endAt: `${addDays(vnToday(), 3)}T14:00:00Z`, description: 'x', evidence: 'x' })).status).toBe(422);
     const mid = await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-11-23T16:00:00Z', endAt: '2026-11-23T18:00:00Z', description: 'Qua nửa đêm', evidence: 'x' });
     expect(mid.body.createdSegmentIds.length).toBe(2);
     expect((await call(request, 'POST', `/ot-unscheduled/${a.body.id}/confirm`, t, {})).status).toBe(403);
