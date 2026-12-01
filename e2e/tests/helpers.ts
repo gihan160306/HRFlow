@@ -52,6 +52,39 @@ export async function call(
 
 export const codeOf = (r: Resp) => (r.body && typeof r.body === 'object' ? r.body.code : undefined);
 
+// ---- Ngày tháng: tính theo giờ Việt Nam để test không phụ thuộc ngày chạy CI ----
+/** Hôm nay (YYYY-MM-DD) theo múi giờ Asia/Ho_Chi_Minh, giống Vn.today() ở backend. */
+export const vnToday = (): string => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+
+export const addDays = (iso: string, n: number): string => {
+  const d = new Date(`${iso}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
+
+/** 0 = Chủ nhật ... 6 = Thứ bảy */
+export const dayOfWeek = (iso: string): number => new Date(`${iso}T00:00:00Z`).getUTCDay();
+
+/** Ngày lễ đã nạp trong CSDL mẫu (V26) — tránh chọn ngày này làm "ngày làm việc". */
+const HOLIDAYS = new Set([
+  '2027-01-01', '2027-02-05', '2027-02-08', '2027-02-09', '2027-02-10', '2027-02-11',
+  '2027-04-16', '2027-04-30', '2027-05-03', '2027-09-02', '2027-09-03',
+]);
+
+/** Ngày `want` (0 = CN ... 6 = T7) đầu tiên kể từ hôm nay + minAhead ngày. */
+export const nextDow = (want: number, minAhead = 7): string => {
+  let d = addDays(vnToday(), minAhead);
+  while (dayOfWeek(d) !== want) d = addDays(d, 1);
+  return d;
+};
+
+/** Ngày làm việc (T2–T6, không phải ngày lễ) đầu tiên kể từ hôm nay + minAhead ngày. */
+export const nextWorkday = (minAhead = 7): string => {
+  let d = addDays(vnToday(), minAhead);
+  while (dayOfWeek(d) === 0 || dayOfWeek(d) === 6 || HOLIDAYS.has(d)) d = addDays(d, 1);
+  return d;
+};
+
 let seq = Date.now() % 1_000_000;
 export const uniq = () => `${Date.now() % 100000000}${seq++}`;
 
