@@ -1117,7 +1117,7 @@ Các ngưỡng là mục tiêu kiểm thử của đồ án, không phải SLA t
 1. Backend tách theo miền nghiệp vụ, xử lý lỗi thống nhất.
 2. Quy tắc lương, thuế, bảo hiểm, OT và trạng thái kỳ có unit test; nghiệm thu MVP dùng bộ test tại Mục 8.1, còn P/B ngoài MVP là test mở rộng khi chức năng tương ứng được triển khai.
 3. Coverage unit test mục tiêu ≥ 60% nếu có công cụ đo; báo cáo nêu công cụ, phạm vi, kết quả thật.
-4. Thay đổi API qua pull request; CI chạy build/test trước merge.
+4. Thay đổi API phải sửa đặc tả OpenAPI trước rồi mới sửa code; CI tự chạy build/test mỗi lần push lên `dev`, người push sửa đến khi CI xanh, trưởng nhóm chỉ merge `dev` vào `main` khi CI xanh.
 5. OpenAPI, Use Case, ERD, traceability cập nhật khi yêu cầu đổi.
 
 ## 6.7. NFR-07 – Dễ sử dụng và tiếp cận

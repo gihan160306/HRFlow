@@ -23,17 +23,17 @@ graph LR
     WK --> DB
 ```
 
-- Frontend chỉ gọi Backend. Hợp đồng API nằm ở [docs/openapi-spec.yaml](docs/openapi-spec.yaml) (Contract-First, đổi API phải sửa file này trước, qua Pull Request).
+- Frontend chỉ gọi Backend. Hợp đồng API nằm ở [docs/openapi-spec.yaml](docs/openapi-spec.yaml) (Contract-First: đổi API phải sửa file này trước rồi mới sửa code).
 - Tham số pháp luật (biểu thuế, tỷ lệ bảo hiểm, hệ số OT) lưu trong cấu hình theo ngày hiệu lực, không hard-code.
 
 Công nghệ:
 
 | Thành phần | Công nghệ |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1.1, Spring Security (JWT), JdbcTemplate, Flyway (`V1`–`V31`) |
-| Database | PostgreSQL 16 (trigger khóa kỳ lương, ràng buộc hiệu lực theo ngày) |
+| Backend | Java 21, Spring Boot 4.1.1, Spring Security (JWT), JdbcTemplate, Flyway (`V1`–`V32`) |
+| Database | PostgreSQL 16, 56 bảng nghiệp vụ (trigger khóa kỳ lương, ràng buộc hiệu lực theo ngày) |
 | Frontend | React 18, Vite 6, React Router 7, Tailwind CSS |
-| Job nền | `@Scheduled` trong backend: sinh phiếu lương PDF (30 giây/lần), bảo trì hằng ngày 00:05 (chốt nghỉ việc tới hạn, trạng thái hợp đồng, điều chuyển tương lai, cấp phép năm) |
+| Job nền | `@Scheduled` trong backend: sinh phiếu lương PDF (30 giây/lần), gửi email trong hàng đợi (10 giây/lần), bảo trì hằng ngày 00:05 (chốt nghỉ việc tới hạn, trạng thái hợp đồng, điều chuyển tương lai, cấp phép năm), xóa nội dung ảnh chấm công quá 3 tháng (00:20) |
 | PDF | Backend `SimplePdf` (phiếu lương lưu trữ) + `jspdf`/`html2canvas` ở trình duyệt (hợp đồng, phiếu lương in) |
 | Triển khai | Docker Compose: `db`, `backend`, `frontend` (nginx proxy `/api`), `mailpit` (hộp thư giả cho demo) |
 
@@ -52,8 +52,8 @@ docker compose up -d --build
 | API | `http://localhost:8000/api/v1` (đổi bằng `BACKEND_PORT`). Cổng này **chỉ mở trên máy chủ** (`127.0.0.1`); máy khác trong mạng gọi API qua web `http://<IP-máy>:3000/api/v1`. Cần mở ra ngoài thì đặt `BACKEND_BIND=0.0.0.0` |
 | Tài liệu API | `docs/openapi-spec.yaml`; Swagger UI `http://localhost:8000/swagger-ui.html` chỉ bật khi đặt `API_DOCS_ENABLED=true` |
 
-Nạp dữ liệu demo: tự động khi backend khởi động lần đầu (Flyway `V20`–`V26`): 100 nhân viên, tài khoản các vai trò, phòng ban,
-biểu thuế, bảo hiểm, lịch lễ 2026–2027, lịch sử chấm công và 3 kỳ lương đã khóa (08–10/2026).
+Nạp dữ liệu demo: tự động khi backend khởi động lần đầu (Flyway `V20`–`V32`): 100 nhân viên, tài khoản các vai trò, phòng ban,
+biểu thuế, bảo hiểm, lịch lễ 2026–2027, lịch sử chấm công và 4 kỳ lương đã khóa (08–11/2026; kỳ 11/2026 do bộ nạp dữ liệu demo chốt sau khi khởi động).
 
 Email: hệ thống gửi email (đơn nghỉ/OT được duyệt hoặc từ chối, phiếu lương mới, cảnh báo hợp đồng sắp hết hạn) qua hàng đợi `email_log`.
 Khi phát triển/demo dùng **Mailpit** (hộp thư giả, đã có trong `docker compose`): xem thư tại `http://localhost:8025`, không gửi ra ngoài.
@@ -73,7 +73,7 @@ docker compose exec -T db pg_restore -U hr_payroll -d hr_payroll --clean --if-ex
 docker compose start backend
 ```
 
-Tài khoản demo (mật khẩu `password123`; dữ liệu tạo bởi migration Flyway `V20`–`V22`):
+Tài khoản demo (mật khẩu `password123`; dữ liệu tạo bởi migration Flyway `V20`–`V22`, tên miền email đổi sang `@hnqmedia.com` ở `V32`):
 
 | Vai trò | Email | Ghi chú |
 |---|---|---|
@@ -106,9 +106,9 @@ docker compose down -v           # tắt và XÓA dữ liệu
 | `python test/regression/tN_*.py` (N = 1…8) | Bộ hồi quy mở rộng bằng Python (~880 ca): phân quyền, validate, luồng PTO/OT/lương, toàn vẹn CSDL, bảo mật, đồng thời, email, mã hóa. Ghi dữ liệu thật: sao lưu CSDL trước và khôi phục giữa các nhóm |
 | `cd frontend && npm run build && npm audit --omit=dev` | Build production và kiểm tra lỗ hổng thư viện |
 
-Báo cáo kiểm thử gần nhất: [docs/test_report_final_2026-11-29.md](docs/test_report_final_2026-11-29.md) (lần 1, trước khi sửa: [docs/test_report_full_2026-11-29.md](docs/test_report_full_2026-11-29.md)). Tổng kết sản phẩm: [docs/bao_cao_tong_ket_HRFlow.md](docs/bao_cao_tong_ket_HRFlow.md).
+Báo cáo kiểm thử gần nhất: [docs/test_report_final_2026-11-29.md](docs/test_report_final_2026-11-29.md) (lần 1, trước khi sửa: [docs/test_report_full_2026-11-29.md](docs/test_report_full_2026-11-29.md)). Báo cáo này chụp trạng thái ngày 29/11 (44 unit test); số liệu mới nhất: **57 unit test, 357 ca Playwright (313 API + 44 giao diện), 877 ca hồi quy Python, độ phủ 90,3%** (CI lần chạy #67). Tổng kết sản phẩm: báo cáo cuối kỳ [docs/BaoCao_CuoiKi_CNPM_HRFlow_v3.docx](docs/BaoCao_CuoiKi_CNPM_HRFlow_v3.docx).
 
-CI (GitHub Actions, `.github/workflows/ci.yml`) tự chạy 4 job khi push/mở Pull Request vào `main`/`dev`: build + unit test backend, build + audit frontend, Playwright (API + UI) kèm kiểm tra độ phủ ≥ 60%, và build Docker image; không merge nếu CI đỏ.
+CI (GitHub Actions, `.github/workflows/ci.yml`) tự chạy 4 job mỗi lần push lên `dev`/`main`: build + unit test backend, build + audit frontend, Playwright (API + UI) kèm kiểm tra độ phủ ≥ 60%, và build Docker image.
 
 ## Quy trình làm việc
 
@@ -116,10 +116,9 @@ Nhóm làm theo **Scrum** với **3 sprint** (S1 07/09–04/10, S2 05/10–01/11
 
 ## Quy trình Git
 
-- `main`: nhánh ổn định, chỉ cập nhật qua Pull Request.
-- `dev`: nhánh phát triển chung. Từ 17/11/2026 nhóm làm trực tiếp trên `dev` theo khu vực code của từng người (xem `docs/quan_ly_du_an/qa_log.md` Q-17); không `push --force`.
-- Nhánh làm việc: `feature/<mã-FR>-<mô-tả>`, `fix/<mô-tả>`, `docs/<mô-tả>`.
-- Mỗi PR cần ít nhất 1 reviewer duyệt và CI xanh trước khi merge.
+- `main`: nhánh ổn định dùng để demo và nộp bài. **Chỉ trưởng nhóm** merge `dev` vào `main`, và chỉ khi CI trên `dev` xanh cả 4 job.
+- `dev`: nhánh phát triển chung. Đầu dự án nhóm dùng nhánh `feature/…` và Pull Request (PR #2); từ 17/11/2026 nhóm làm trực tiếp trên `dev` theo khu vực code của từng người (xem `docs/quan_ly_du_an/qa_log.md` Q-17): `git pull` trước khi làm, chỉ sửa file trong khu vực của mình, không `push --force`, không sửa migration cũ.
+- Cổng chất lượng là CI, không có bước reviewer duyệt từng commit: sau khi push, nếu CI chưa xanh thì **người push tự xem log và sửa tiếp** đến khi xanh; lỗi nghiệp vụ được trưởng nhóm kiểm tra lại và tái kiểm thử thủ công.
 - Commit theo Conventional Commits: `feat(payroll): ...`, `fix(auth): ...`, `docs: ...`.
 - Không commit secret: `.env` đã được ignore.
 
@@ -138,7 +137,7 @@ Nhóm làm theo **Scrum** với **3 sprint** (S1 07/09–04/10, S2 05/10–01/11
 | [docs/payroll_implementation.md](docs/payroll_implementation.md) | Ghi chú cài đặt engine lương |
 | [docs/uml/](docs/uml/) và [docs/architecture/](docs/architecture/) | Sơ đồ UML (use case, class, ERD, sequence, activity, state) và luồng nghiệp vụ |
 | [docs/test_report_final_2026-11-29.md](docs/test_report_final_2026-11-29.md) | Báo cáo kiểm thử cuối (bằng chứng ảnh trong `docs/evidence/`) |
-| [docs/bao_cao_tong_ket_HRFlow.md](docs/bao_cao_tong_ket_HRFlow.md) | Báo cáo tổng kết sản phẩm |
+| [docs/BaoCao_CuoiKi_CNPM_HRFlow_v3.docx](docs/BaoCao_CuoiKi_CNPM_HRFlow_v3.docx) | Báo cáo cuối kỳ (Word) |
 | [docs/quan_ly_du_an/](docs/quan_ly_du_an/README.md) | Quản lý dự án: Product Backlog (Gherkin), 3 sprint, Kanban, Q&A log, PCL, AI Audit Log |
 | [HuongDanCaiDat.md](HuongDanCaiDat.md) | Hướng dẫn cài đặt và chạy trên máy thành viên |
 
