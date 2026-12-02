@@ -80,3 +80,8 @@ management:
   endpoint:
     health:
       show-details: never
+  # Không để SMTP (Mailpit/Gmail) quyết định backend sống hay chết: email đã có hàng đợi + thử lại,
+  # SMTP chậm hoặc lỗi không được làm backend "unhealthy" (tránh compose không chạy frontend).
+  health:
+    mail:
+      enabled: false
