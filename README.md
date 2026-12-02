@@ -106,7 +106,7 @@ docker compose down -v           # tắt và XÓA dữ liệu
 | `python test/regression/tN_*.py` (N = 1…8) | Bộ hồi quy mở rộng bằng Python (~880 ca): phân quyền, validate, luồng PTO/OT/lương, toàn vẹn CSDL, bảo mật, đồng thời, email, mã hóa. Ghi dữ liệu thật: sao lưu CSDL trước và khôi phục giữa các nhóm |
 | `cd frontend && npm run build && npm audit --omit=dev` | Build production và kiểm tra lỗ hổng thư viện |
 
-Báo cáo kiểm thử gần nhất: [docs/test_report_final_2026-11-29.md](docs/test_report_final_2026-11-29.md) (lần 1, trước khi sửa: [docs/test_report_full_2026-11-29.md](docs/test_report_full_2026-11-29.md)). Báo cáo này chụp trạng thái ngày 29/11 (44 unit test); số liệu mới nhất: **57 unit test, 357 ca Playwright (313 API + 44 giao diện), 877 ca hồi quy Python, độ phủ 90,3%** (CI lần chạy #67). Tổng kết sản phẩm: báo cáo cuối kỳ [docs/BaoCao_CuoiKi_CNPM_HRFlow_v3.docx](docs/BaoCao_CuoiKi_CNPM_HRFlow_v3.docx).
+Báo cáo kiểm thử gần nhất: [docs/test_report_final_2026-11-29.md](docs/test_report_final_2026-11-29.md) (lần 1, trước khi sửa: [docs/test_report_full_2026-11-29.md](docs/test_report_full_2026-11-29.md)). Báo cáo này chụp trạng thái ngày 29/11 (44 unit test); số liệu mới nhất: **57 unit test, 379 ca Playwright (335 API + 44 giao diện), 877 ca hồi quy Python, độ phủ 90,3%** (CI lần chạy #82, 02/12/2026). Tổng kết sản phẩm: báo cáo cuối kỳ [docs/BaoCao_CuoiKi_CNPM_HRFlow_v3.docx](docs/BaoCao_CuoiKi_CNPM_HRFlow_v3.docx).
 
 CI (GitHub Actions, `.github/workflows/ci.yml`) tự chạy 4 job mỗi lần push lên `dev`/`main`: build + unit test backend, build + audit frontend, Playwright (API + UI) kèm kiểm tra độ phủ ≥ 60%, và build Docker image.
 

@@ -23,7 +23,7 @@
 |---|---|---|---:|---:|---|
 | Sprint 1 | 07/09 – 04/10/2026 (4 tuần) | Khởi tạo dự án và phân tích, thiết kế ban đầu | 5 | 6 | Repo, cấu trúc thư mục, sơ đồ luồng, Use Case, lớp, trạng thái, ERD |
 | Sprint 2 | 05/10 – 01/11/2026 (4 tuần) | Chốt nghiệp vụ và dựng phiên bản chạy đầu tiên | 5 | 10 | SRS 1.0 → 3.1, hồ sơ công ty, ma trận quyền, quy tắc lương, khung backend/frontend, engine lương đầu tiên |
-| Sprint 3 | 02/11 – 02/12/2026 (4,5 tuần) | Hoàn thiện toàn bộ chức năng MVP, kiểm thử, bàn giao | 5 → 4 | 271 (+10 SP chưa xong) | Web đầy đủ chức năng, kiểm thử tự động đạt 100% (57 unit test, 877 ca hồi quy, 357 ca Playwright), CI xanh, tài liệu đồng bộ |
+| Sprint 3 | 02/11 – 02/12/2026 (4,5 tuần) | Hoàn thiện toàn bộ chức năng MVP, kiểm thử, bàn giao | 5 → 4 | 271 (+10 SP chưa xong) | Web đầy đủ chức năng, kiểm thử tự động đạt 100% (57 unit test, 877 ca hồi quy, 379 ca Playwright), CI xanh, tài liệu đồng bộ |
 | **Tổng** | | | | **287 / 297** | |
 
 **Nhận xét về tốc độ (velocity):** số SP hoàn thành dồn vào Sprint 3. Lý do là Sprint 1 và Sprint 2 chủ yếu làm phân tích, thiết kế. Code viết ở Sprint 2 (22/10 và 28/10) là bản đầu; sau khi chốt baseline ngày 13/11, nhóm dựng lại CSDL và chỉnh code theo baseline, nên phần lớn User Story mới đạt "Done" ở Sprint 3. Nhóm rút kinh nghiệm việc này ở phần Retrospective.
@@ -176,15 +176,15 @@ Theo `Task.md`, Quan ban đầu phụ trách tính lương; theo `docs/phan_cong
 | Unit test chấm công, phép năm, OT, khấu trừ, báo cáo, bổ sung `PayrollEngine` | Gia Hân (8 file test), Minh Hiếu (`OvertimeServiceTest`), Lệ Hoa (`DeductionPolicyTest`, `MiscControllerReportTest`) | 57 unit test đạt |
 | Test phân quyền PM-01 đến PM-23 | Gia Hân | `test/regression/t1`–`t7` |
 | Test tích hợp các luồng chính, test đồng thời | Gia Hân | `t7_flows.py` (338 ca) |
-| CI GitHub Actions | Gia Hân | `.github/workflows/ci.yml`, CI #67 xanh |
+| CI GitHub Actions | Gia Hân | `.github/workflows/ci.yml`, CI #82 xanh |
 | Kiểm thử giao diện thủ công theo ca | Minh Hiếu ("Người 2") | Báo cáo 26/11 và 28/11 |
 | Ghi lỗi, kiểm tra lại sau khi sửa | Minh Hiếu, Phương Ngân, Lệ Hoa | 15 lỗi BUG-xx đã sửa ngày 28/11 |
-| Playwright | Gia Hân | 357/357 ca đạt trong CI |
+| Playwright | Gia Hân | 379/379 ca đạt trong CI |
 
 Tác động: khối lượng kiểm thử dồn về trưởng nhóm trong tuần cuối. Nhóm dùng thêm AI hỗ trợ viết test (xem `ai_audit_log.md`) và kiểm tra lại kết quả bằng cách chạy test thật trên Docker.
 
 ### 5.5. Sprint Review (dự kiến 01/12/2026)
-- Bàn giao: toàn bộ chức năng MVP và phần mở rộng (OT, Sales, báo cáo, Excel, email) đã chạy; unit test 57/57, bộ hồi quy Python 877/877, Playwright 357/357; độ phủ 90,3%; OpenAPI khớp 185 thao tác (175 ngày 30/11, thêm API của DEC-11 ngày 02/12); CSDL 56 bảng, Flyway V1–V32.
+- Bàn giao: toàn bộ chức năng MVP và phần mở rộng (OT, Sales, báo cáo, Excel, email) đã chạy; unit test 57/57, bộ hồi quy Python 877/877, Playwright 379/379; độ phủ 90,3%; OpenAPI khớp 185 thao tác (175 ngày 30/11, thêm API của DEC-11 ngày 02/12); CSDL 56 bảng, Flyway V1–V32.
 - Còn lại: US-50 (báo cáo Word, chụp ảnh màn hình), US-51 (demo, merge `main`).
 - Giới hạn đã biết: chưa thử camera thật ở máy quầy; email chỉ chạy qua Mailpit; chưa kiểm thử tải lớn; chỉ thử trên Chromium.
 
