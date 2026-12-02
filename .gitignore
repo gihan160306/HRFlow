@@ -40,3 +40,6 @@ dist/
 # Kết quả chạy bộ kiểm thử hồi quy
 test/regression/res_*.json
 test/regression/__pycache__/
+
+# --- Claude Code ---
+.claude/
