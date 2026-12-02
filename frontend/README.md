@@ -61,6 +61,7 @@ Muốn trỏ dev server tới backend ở cổng khác: `VITE_PROXY_TARGET=http:
 |---|---|
 | Đăng nhập, đổi mật khẩu (bắt buộc khi `mustChangePassword`), đăng xuất; tự đăng xuất sau 15 phút không thao tác (`VITE_IDLE_TIMEOUT_MINUTES`, không áp dụng cho `/kiosk`) | `/auth/login`, `/auth/me`, `/auth/change-password`, `/auth/logout` |
 | Tổng quan, thông báo | `/dashboard/summary`, `/notifications` |
+| Hộp thư email (demo, trang `/mailbox`, mục Email ở sidebar): mỗi người chỉ xem thư gửi tới email của mình; đặt `VITE_MAIL_URL` thì mục Email mở webmail thay thế | `/mailbox/status`, `/mailbox/messages`, `/mailbox/messages/{id}` |
 | Nhân viên (danh sách phân trang, chi tiết, tạo/sửa, onboarding, nghỉ việc, hồ sơ của tôi) | `/employees`, `/employees/options`, `/me/profile` |
 | Phòng ban | `/departments`, `/job-titles` |
 | Hợp đồng (tạo, gia hạn, chấm dứt) | `/contracts` |

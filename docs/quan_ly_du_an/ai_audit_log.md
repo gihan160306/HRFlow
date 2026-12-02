@@ -56,6 +56,7 @@ Cột "Kiểm chứng" ghi bằng chứng hiện có trong repo cho thấy kết
 | G-21 | 29/11 | Claude Code | Tự học | Hướng dẫn vẽ lại và giải thích các UML; các loại kiểm thử bắt buộc là gì | Giải thích | Dùng để học và chuẩn bị bảo vệ | |
 | G-22 | 29–30/11 | Claude Code | Đồng bộ tài liệu | Đồng bộ SRS, README, hướng dẫn cài đặt, OpenAPI với code thật | Bản cập nhật tài liệu | Commit `fbc0a62`, `9bc7894` (OpenAPI 175 thao tác khớp code) | |
 | G-23 | 30/11 | Claude Code | Tài liệu quản lý dự án | Rà soát việc còn thiếu; giải thích Kanban, sprint, Q&A log, PCL, AI Audit Log; soạn đầy đủ các phần này | Thư mục `docs/quan_ly_du_an/` (backlog Gherkin, 3 sprint, Kanban, Q&A log, PCL, nhật ký này) dựng từ lịch sử Git, SRS và các báo cáo | Số commit, ngày, mã commit đối chiếu bằng `git log`; câu thông báo lỗi trong Gherkin đối chiếu với code. **Cả nhóm cần đọc lại và bổ sung các ô để trống** | |
+| G-24 | 03/12 | Claude Code | Hộp thư email riêng | Sửa phần Mailpit để mỗi người chỉ xem được thư của mình; rà soát và cập nhật tài liệu liên quan | API `/mailbox/*`, trang Hộp thư, cấu hình Docker, unit test; cập nhật OpenAPI, phân quyền, UML, báo cáo | Chạy thật trên Docker: nv009 chỉ thấy thư của mình, thư gửi `nv0090` không lọt vào, mở thư người khác trả 404, không token trả 401; unit test đạt. Commit `d2fc60d` | |
 
 ### 3.2. Trần Thị Lệ Hoa (tự khai)
 
