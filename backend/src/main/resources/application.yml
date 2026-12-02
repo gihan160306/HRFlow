@@ -1,0 +1,89 @@
+spring:
+  application:
+    name: HRFlow
+
+  # Email: mặc định gửi tới Mailpit (hộp thư giả, xem tại http://localhost:8025). Đổi MAIL_HOST/MAIL_PORT khi dùng SMTP thật.
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:false}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:false}
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
+
+  profiles:
+    default: dev
+
+  jackson:
+    default-property-inclusion: always
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    validate-on-migrate: true
+
+server:
+  port: ${SERVER_PORT:8080}
+
+app:
+  # Khóa mã hóa CCCD/số tài khoản (Base64 của >= 32 byte). Trống = suy ra từ khóa JWT (chỉ nên dùng khi demo).
+  data-key: ${APP_DATA_KEY:}
+  jwt:
+    secret: ${APP_JWT_SECRET:c2VjdXJlX2hyZmxvd19qd3Rfc2VjcmV0X2tleV8yMDI2X2FudGlncmF2aXR5X2RlbW9faHI=}
+    # Hợp đồng API: JWT hết hạn sau 60 phút.
+    expiration-ms: ${APP_JWT_EXPIRATION_MS:3600000}
+    # Tai khoan thiet bi KIOSK (may cham cong tai quay): phien toi da 12 gio (NFR-01).
+    kiosk-expiration-ms: ${APP_JWT_KIOSK_EXPIRATION_MS:43200000}
+
+# Mọi tham số tiền lương, thuế, bảo hiểm, giờ chuẩn, hệ số OT... nằm trong bảng payroll_parameter
+# (có ngày hiệu lực, nguồn, trạng thái xác nhận) - KHÔNG cấu hình cứng ở đây.
+hrflow:
+  mail:
+    enabled: ${MAIL_ENABLED:true}
+    from: ${MAIL_FROM:no-reply@hnqmedia.com}
+    app-url: ${HRFLOW_APP_URL:http://localhost:3000}
+    # Chỉ để demo: chuyển mọi thư về một địa chỉ (vd Gmail cá nhân). Bỏ trống khi chạy thật.
+    redirect-to: ${MAIL_REDIRECT_TO:}
+    # Hộp thư riêng khi demo: API của Mailpit (vd http://mailpit:8025). Trống = tắt, nút Email mở webmail (VITE_MAIL_URL).
+    mailbox-api-url: ${MAILBOX_API_URL:}
+  security:
+    # Proxy được tin để đọc X-Real-IP/X-Forwarded-For (giới hạn đăng nhập theo IP). Mặc định: loopback + dải nội bộ Docker.
+    trusted-proxies: ${HRFLOW_TRUSTED_PROXIES:127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
+  cors:
+    allowed-origins: ${HRFLOW_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://localhost:3000}
+  attendance:
+    # Cham cong tai quay (SRS FR-07, DEC-10): dien thoai hien QR ca nhan -> may quay quet -> chup anh -> ghi cong.
+    # Han QR ca nhan (giay), dung mot lan.
+    employee-qr-ttl-seconds: ${ATTENDANCE_EMPLOYEE_QR_TTL_SECONDS:15}
+    # Han gui anh sau khi may quay quet thanh cong (giay).
+    punch-window-seconds: ${ATTENDANCE_PUNCH_WINDOW_SECONDS:30}
+    # Quet lai trong khoang nay sau check-in khong tao check-out (phut).
+    min-checkout-gap-minutes: ${ATTENDANCE_MIN_CHECKOUT_GAP_MINUTES:30}
+    photo-max-kb: ${ATTENDANCE_PHOTO_MAX_KB:200}
+    # Thoi han luu anh minh chung (thang): qua han thi xoa noi dung anh, giu ban ghi cong. 0 = khong tu xoa.
+    photo-retention-months: ${ATTENDANCE_PHOTO_RETENTION_MONTHS:3}
+
+# Tài liệu API (Swagger UI, /v3/api-docs): mặc định TẮT; bật khi phát triển bằng API_DOCS_ENABLED=true.
+springdoc:
+  api-docs:
+    enabled: ${API_DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${API_DOCS_ENABLED:false}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+  # Không để SMTP (Mailpit/Gmail) quyết định backend sống hay chết: email đã có hàng đợi + thử lại,
+  # SMTP chậm hoặc lỗi không được làm backend "unhealthy" (tránh compose không chạy frontend).
+  health:
+    mail:
+      enabled: false

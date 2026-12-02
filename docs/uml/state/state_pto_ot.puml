@@ -1,0 +1,27 @@
+
+@startuml state_pto_ot
+title Đơn PTO / Đăng ký OT
+hide empty description
+
+[*] --> Draft : Nhân viên tạo đơn
+
+Draft --> Pending : Gửi đơn\n[đủ điều kiện]
+Draft --> Cancelled : Hủy nháp
+
+Pending --> Approved : Duyệt
+Pending --> Rejected : Từ chối\n[có lý do]
+Pending --> Cancelled : Rút đơn
+
+Approved --> [*]
+Rejected --> [*]
+Cancelled --> [*]
+
+Pending : Người duyệt chính theo tuyến (company_profile Mục 4)
+Pending : Người dự phòng chỉ khi đã chỉ định trước
+Pending : Không có người duyệt hợp lệ → giữ Pending
+Pending : Không tự duyệt; không mặc định HR duyệt
+Approved : Hủy/điều chỉnh sau duyệt qua yêu cầu mới, không sửa lịch sử
+Rejected : Bắt buộc ghi lý do
+
+footer BR-05 · SR-04 · SR-05 · SR-07 · SR-14 · SR-15
+@enduml

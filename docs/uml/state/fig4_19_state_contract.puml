@@ -1,0 +1,22 @@
+@startuml fig4_19_state_contract
+!include _style.puml
+hide empty description
+[*] --> Draft : tạo hợp đồng\n[ngày bắt đầu ở tương lai\nhoặc nhân viên đang onboarding]
+[*] --> Active : tạo hợp đồng\n[đã tới ngày bắt đầu]
+Draft --> Active : tới ngày bắt đầu\n(job hằng ngày 00:05)
+Active --> ExpiringSoon : còn ≤ 30 ngày đến hạn
+ExpiringSoon --> Expired : quá ngày kết thúc\n(job hằng ngày)
+Active --> Expired : gia hạn → HĐ cũ hết hiệu lực,\ntạo HĐ mới (Draft/Active)
+ExpiringSoon --> Expired : gia hạn
+Draft --> Terminated : chấm dứt
+Active --> Terminated : chấm dứt / nhân viên nghỉ việc\n[ngày chấm dứt ≤ hôm nay]
+ExpiringSoon --> Terminated : chấm dứt
+Expired --> [*]
+Terminated --> [*]
+Draft : Chưa hiệu lực
+Active : Có lương hiệu lực (salary_record)
+Active : Chấm dứt với ngày tương lai: chỉ ghi ngày/lý do,\njob hằng ngày chuyển Terminated khi tới ngày
+ExpiringSoon : Cảnh báo cho HR (trạng thái dẫn xuất, CSDL vẫn lưu ACTIVE)
+Expired : Vẫn gia hạn được: tạo HĐ mới nối tiếp\n(liên kết previous_contract_id)
+Terminated : Ghi ngày và lý do chấm dứt
+@enduml

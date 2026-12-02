@@ -1,0 +1,45 @@
+# --- Maven / Build Directory ---
+target/
+build/
+.gradle/
+bin/
+
+# --- Java / IDE & Editor Configs ---
+*.class
+*.jar
+*.war
+.vscode/
+.idea/
+*.iml
+*.sublime-project
+*.sublime-workspace
+.project
+.classpath
+.settings/
+
+# --- Operating System Files ---
+.DS_Store
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# --- Environment & Secrets ---
+.env
+.env.*
+!.env.example
+*.env
+
+# --- Logs & Temporary Files ---
+*.log
+logs/
+tmp/
+
+# --- Frontend (Dự phòng nếu sau này có tích hợp) ---
+node_modules/
+dist/
+# Kết quả chạy bộ kiểm thử hồi quy
+test/regression/res_*.json
+test/regression/__pycache__/
+
+# --- Claude Code ---
+.claude/

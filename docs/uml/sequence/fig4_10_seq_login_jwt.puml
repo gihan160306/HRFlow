@@ -1,0 +1,46 @@
+@startuml fig4_10_seq_login_jwt
+!include _style.puml
+skinparam maxMessageSize 150
+<style>
+participant {
+  Padding 6
+}
+</style>
+autonumber
+participant "LoginPage\n(React)" as UI
+participant AuthController as AC
+participant LoginRateLimiter as RL
+participant AuthService as AS
+participant JwtService as JS
+database PostgreSQL as DB
+UI -> AC : POST /auth/login\n(email, mật khẩu)
+AC -> RL : check(IP client)\n(chỉ tin X-Real-IP từ proxy tin cậy)
+alt IP đã sai ≥ 50 lần / 15 phút
+  RL --> UI : 429 TOO_MANY_ATTEMPTS
+end
+AC -> AS : login(email, password)
+AS -> DB : SELECT user_account\nWHERE email
+alt sai mật khẩu / không tồn tại / đang khóa tạm
+  AS -> DB : tăng failed_attempts\n(sai 5 lần → khóa 15 phút)
+  AC -> RL : recordFailure(IP)
+  AS --> UI : 401 INVALID_CREDENTIALS\n/ ACCOUNT_TEMP_LOCKED
+else hợp lệ
+  AS -> AS : BCrypt.matches()
+  AS -> DB : reset failed_attempts,\nlast_login_at
+  AS -> JS : generate(userId, email,\ntokenVersion)
+  JS --> AS : JWT (hạn 60 phút)
+  AS --> UI : 200 {token, user}
+end
+== Các request sau đó ==
+UI -> AC : GET /api/v1/...\nAuthorization: Bearer JWT
+note over AC, DB
+  JwtAuthenticationFilter chạy trước Controller:
+  kiểm tra chữ ký, hạn dùng (JwtService)
+  và so khớp token_version, trạng thái tài khoản (DB)
+end note
+alt token hết hạn / bị thu hồi
+  AC --> UI : 401
+else hợp lệ
+  AC --> UI : 200 dữ liệu
+end
+@enduml

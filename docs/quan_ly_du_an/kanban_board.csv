@@ -1,0 +1,52 @@
+﻿Title,Status,Sprint,Assignees,Epic,Priority,Story Point,Trace
+"US-01 Khởi tạo repo, cấu trúc thư mục, Git flow",Done,S1,"Gia Hân, Lệ Hoa","EP-01 Nền tảng, hạ tầng và tài liệu phân tích",Must,3,–
+"US-02 Môi trường Docker (DB, backend, frontend)",Done,S1→S2,Gia Hân,"EP-01 Nền tảng, hạ tầng và tài liệu phân tích",Must,5,NFR-08
+"US-03 Sơ đồ luồng nghiệp vụ chấm công, nghỉ phép",Done,S1,Lệ Hoa,"EP-01 Nền tảng, hạ tầng và tài liệu phân tích",Must,3,"FR-07, FR-08"
+"US-04 Sơ đồ Use Case, lớp, trạng thái, ERD",Done,S1→S3,"Gia Hân, Minh Hiếu, Lệ Hoa","EP-01 Nền tảng, hạ tầng và tài liệu phân tích",Must,8,–
+"US-05 Hồ sơ công ty, ma trận quyền, quy tắc lương (baseline)",Done,S2,"Lệ Hoa, Phương Ngân, Minh Hiếu, Gia Hân","EP-01 Nền tảng, hạ tầng và tài liệu phân tích",Must,5,BR-01…BR-30
+"US-06 SRS, thiết kế CSDL, OpenAPI",Done,S2→S3,Gia Hân,"EP-01 Nền tảng, hạ tầng và tài liệu phân tích",Must,5,FR-01…FR-33
+"US-07 Đăng nhập, đăng xuất, khóa tạm khi sai nhiều lần",Done,S2→S3,Gia Hân,"EP-02 Xác thực, phân quyền, tài khoản",Must,8,"FR-01, NFR-01, PM-01, PM-18"
+US-08 Phân quyền theo 4 role và phạm vi own/team/company,Done,S2→S3,Gia Hân,"EP-02 Xác thực, phân quyền, tài khoản",Must,8,"FR-02, PM-02, PM-03, PM-15"
+US-09 Grant lương VIEW/PREPARE/APPROVE/LOCK,Done,S3,Gia Hân,"EP-02 Xác thực, phân quyền, tài khoản",Must,5,"FR-32, BR-03, BR-04, PM-05…PM-08, PM-20"
+"US-10 Admin quản trị tài khoản (tạo, khóa, đổi role)",Done,S3,"Gia Hân, Phương Ngân","EP-02 Xác thực, phân quyền, tài khoản",Must,5,"FR-31, DEC-04, PM-19"
+"US-11 Đổi mật khẩu, chính sách mật khẩu, làm mới phiên",Done,S3,"Gia Hân, Phương Ngân","EP-02 Xác thực, phân quyền, tài khoản",Should,5,NFR-01
+"US-12 HR tạo/sửa hồ sơ nhân viên, tìm kiếm, lọc",Done,S2→S3,"Gia Hân, Lệ Hoa",EP-03 Hồ sơ nhân sự và cơ cấu tổ chức,Must,5,"FR-03, PM-11"
+"US-13 Phòng ban, chức danh, quản lý trực tiếp",Done,S3,"Lệ Hoa, Gia Hân",EP-03 Hồ sơ nhân sự và cơ cấu tổ chức,Must,5,FR-04
+"US-14 Hợp đồng, lương có hiệu lực, cảnh báo sắp hết hạn",Done,S2→S3,"Gia Hân, Lệ Hoa",EP-03 Hồ sơ nhân sự và cơ cấu tổ chức,Must,8,"FR-05, FR-25"
+"US-15 Onboarding, offboarding (nghỉ việc theo ngày hiệu lực)",Done,S3,"Gia Hân, Phương Ngân",EP-03 Hồ sơ nhân sự và cơ cấu tổ chức,Must,3,"FR-06, BR-19, PM-18"
+"US-16 Hồ sơ thuế, bảo hiểm; mã hóa CCCD, số tài khoản",Done,S3,"Gia Hân, Phương Ngân",EP-03 Hồ sơ nhân sự và cơ cấu tổ chức,Must,5,"FR-33, NFR-01"
+US-17 Dữ liệu mẫu 100 nhân viên HNQ Media,Done,S3,"Lệ Hoa, Gia Hân",EP-03 Hồ sơ nhân sự và cơ cấu tổ chức,Must,3,company_profile.md
+US-18 Nhân viên hiện QR cá nhân động trên điện thoại,Done,S3,Gia Hân,EP-04 Chấm công tại quầy và bảng công,Must,5,"FR-07, DEC-10"
+US-19 Máy quầy (KIOSK) quét QR và chụp ảnh minh chứng,Done,S3,"Gia Hân, Minh Hiếu",EP-04 Chấm công tại quầy và bảng công,Must,13,"FR-07, BR-10, PM-21…PM-23"
+US-20 Bảng công tính trễ/sớm theo lịch cá nhân,Done,S2→S3,Gia Hân,EP-04 Chấm công tại quầy và bảng công,Must,5,"FR-07, FR-29, BR-09"
+"US-21 Điều chỉnh công có minh chứng, Manager duyệt",Done,S3,"Gia Hân, Minh Hiếu",EP-04 Chấm công tại quầy và bảng công,Must,5,FR-10
+"US-22 Lịch làm việc, ngày lễ, chốt công",Done,S3,"Gia Hân, Lệ Hoa",EP-04 Chấm công tại quầy và bảng công,Must,6,"FR-29, FR-30, BR-23"
+"US-23 Nhân viên gửi đơn nghỉ phép, duyệt một cấp theo tuyến",Done,S2→S3,"Minh Hiếu, Gia Hân",EP-05 Nghỉ phép và quỹ phép,Must,8,"FR-08, BR-11, PM-04, PM-16, PM-17"
+US-24 Quỹ phép năm tự cấp (12 ngày + 1 ngày/5 năm),Done,S3,Gia Hân,EP-05 Nghỉ phép và quỹ phép,Must,5,"FR-28, BR-26"
+US-25 HR xem và điều chỉnh quỹ phép toàn công ty,Done,S3,"Gia Hân, Phương Ngân",EP-05 Nghỉ phép và quỹ phép,Should,5,FR-28
+"US-26 Lịch OT, đăng ký, duyệt",Done,S2→S3,"Minh Hiếu, Gia Hân",EP-06 Tăng ca (OT),Should,5,"FR-09, BR-12"
+"US-27 Xác nhận giờ OT thực tế, OT qua nửa đêm",Done,S3,"Minh Hiếu, Gia Hân",EP-06 Tăng ca (OT),Should,8,"FR-09, FR-15, BR-13"
+"US-28 Phụ cấp, thưởng, khấu trừ có căn cứ",Done,S3,"Gia Hân, Lệ Hoa",EP-07 Thu nhập khác và Sales,Must,5,"FR-11, BR-14"
+"US-29 Doanh thu Sales, KPI, hoa hồng",Done,S3,Gia Hân,EP-07 Thu nhập khác và Sales,Could,5,"FR-12, BR-15, BR-16"
+"US-30 Tạo kỳ lương, kiểm tra dữ liệu trước khi tính",Done,S2→S3,"Minh Hiếu, Gia Hân",EP-08 Kỳ lương và tính lương,Must,5,"FR-13, BR-08"
+"US-31 Tính lương theo công (H_std, H_paid)",Done,S2→S3,"Minh Hiếu, Gia Hân",EP-08 Kỳ lương và tính lương,Must,13,"FR-14, BR-09, BR-18"
+US-32 Tính tiền OT và làm đêm,Done,S3,"Minh Hiếu, Gia Hân",EP-08 Kỳ lương và tính lương,Should,8,FR-15
+US-33 Bảo hiểm và thuế TNCN theo tham số hiệu lực,Done,S2→S3,"Minh Hiếu, Lệ Hoa",EP-08 Kỳ lương và tính lương,Must,8,"FR-16, FR-23, BR-17"
+"US-34 Duyệt, khóa kỳ, ghi nhận đã trả",Done,S2→S3,"Minh Hiếu, Gia Hân",EP-08 Kỳ lương và tính lương,Must,8,"FR-17, BR-04, BR-05, BR-28"
+US-35 Xử lý xung đột lợi ích khi kỳ có lương Giám đốc,Done,S3,Gia Hân,EP-08 Kỳ lương và tính lương,Must,5,"DEC-02, BR-21, PM-09"
+US-36 Adjustment sau khóa kỳ,Done,S3,"Gia Hân, Lệ Hoa",EP-08 Kỳ lương và tính lương,Must,5,"FR-24, BR-25, DEC-05"
+"US-37 Phiếu lương PDF, nhân viên chỉ xem của mình",Done,S2→S3,"Phương Ngân, Gia Hân","EP-09 Phiếu lương, ESS, thông báo, báo cáo",Must,5,"FR-18, PM-02"
+US-38 Cổng tự phục vụ nhân viên (ESS),Done,S3,"Phương Ngân, Gia Hân","EP-09 Phiếu lương, ESS, thông báo, báo cáo",Should,3,FR-19
+US-39 Thông báo trong ứng dụng và email,Done,S3,"Gia Hân, Phương Ngân","EP-09 Phiếu lương, ESS, thông báo, báo cáo",Should,5,FR-20
+"US-40 Dashboard, báo cáo, xuất Excel/CSV",Done,S3,"Lệ Hoa, Gia Hân","EP-09 Phiếu lương, ESS, thông báo, báo cáo",Should,8,"FR-21, PM-19"
+"US-41 Giao diện thống nhất, responsive, menu theo quyền",Done,S3,"Phương Ngân, Lệ Hoa, Gia Hân","EP-09 Phiếu lương, ESS, thông báo, báo cáo",Should,5,NFR-07
+"US-42 Audit log append-only, lọc theo người thực hiện",Done,S3,Gia Hân,"EP-10 Audit, xử lý lỗi, tác vụ nền",Must,5,"FR-22, BR-20, PM-12"
+"US-43 Mã lỗi thống nhất, thông báo lỗi tiếng Việt",Done,S3,"Gia Hân, Phương Ngân","EP-10 Audit, xử lý lỗi, tác vụ nền",Must,3,"FR-26, DEC-01, BR-30"
+US-44 Tác vụ định kỳ hằng ngày,Done,S3,Gia Hân,"EP-10 Audit, xử lý lỗi, tác vụ nền",Should,5,FR-25
+"US-45 Unit test engine lương, chấm công, phép",Done,S2→S3,"Minh Hiếu, Gia Hân","EP-11 Kiểm thử, CI và chất lượng",Must,8,NFR-06
+US-46 Bộ kiểm thử hồi quy API và phân quyền,Done,S3,Gia Hân (nhận lại từ Vinh Quan),"EP-11 Kiểm thử, CI và chất lượng",Must,8,PM-01…PM-23
+"US-47 Tái kiểm thử thủ công, ghi và sửa lỗi",Done,S3,"Minh Hiếu, Phương Ngân, Lệ Hoa, Gia Hân","EP-11 Kiểm thử, CI và chất lượng",Must,8,–
+"US-48 CI GitHub Actions, Playwright, đo độ phủ",Done,S3,Gia Hân,"EP-11 Kiểm thử, CI và chất lượng",Must,5,NFR-06
+"US-49 Hướng dẫn cài đặt, README",Done,S2→S3,Gia Hân,EP-12 Bàn giao và demo,Must,3,NFR-08
+US-50 Báo cáo cuối kỳ và tài liệu quản lý dự án,In Progress,S3,Cả nhóm,EP-12 Bàn giao và demo,Must,5,–
+"US-51 Kịch bản demo, merge `dev` vào `main`, nộp bài",To Do,S3,Cả nhóm,EP-12 Bàn giao và demo,Must,5,–
