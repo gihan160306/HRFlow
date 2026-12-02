@@ -92,7 +92,7 @@ test.describe('Email service (outbox + Mailpit)', () => {
 test.describe('Mã hóa dữ liệu nhạy cảm (CCCD, số tài khoản)', () => {
   const mk = (extra: Record<string, unknown> = {}) => {
     const u = uniq();
-    return { code: `EC${u}`, fullName: 'Mã Hóa Thử', employeeType: 'FULL_TIME', hireDate: '2026-11-02', wageRegion: 'REGION_I', departmentId: 3, jobTitleId: 7, workEmail: `ec${u}@hnqmedia.example`, ...extra };
+    return { code: `EC${u}`, fullName: 'Mã Hóa Thử', employeeType: 'FULL_TIME', hireDate: '2026-12-01', wageRegion: 'REGION_I', departmentId: 3, jobTitleId: 7, workEmail: `ec${u}@hnqmedia.example`, ...extra };
   };
 
   test('ENC-01/04: tạo nhân viên có CCCD và số tài khoản; HR xem được giá trị gốc', async ({ request }) => {
@@ -135,7 +135,7 @@ test.describe('Mã hóa dữ liệu nhạy cảm (CCCD, số tài khoản)', () 
     const aud = JSON.stringify((await call(request, 'GET', '/audit-logs?action=UPDATE_EMPLOYEE&size=5', hr)).body);
     for (const secret of [nid, nid2, bank]) expect(aud).not.toContain(secret);
     expect(aud).not.toContain('enc:v1:');
-    const ct = await call(request, 'POST', '/contracts', hr, { employeeId: id, contractNo: `HD-${uniq()}`, contractType: 'INDEFINITE', startDate: '2026-11-02', signedDate: '2026-11-01', baseSalary: 12000000, decisionRef: 'QD' });
+    const ct = await call(request, 'POST', '/contracts', hr, { employeeId: id, contractNo: `HD-${uniq()}`, contractType: 'INDEFINITE', startDate: '2026-12-01', signedDate: '2026-12-01', baseSalary: 12000000, decisionRef: 'QD' });
     const doc = await call(request, 'GET', `/contracts/${ct.body.id}/document`, hr);
     expect(doc.body.employee.nationalId).toBe(nid2);
     expect((await call(request, 'PATCH', `/employees/${id}`, hr, { nationalId: 'abc', reason: 'x' })).status).toBe(422);

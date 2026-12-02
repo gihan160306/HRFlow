@@ -23,12 +23,12 @@ import com.hrflow.payroll.PayrollService.AdjCmd;
 import com.hrflow.security.AuthUser;
 
 /**
- * Dữ liệu demo lịch sử lương (V23): đưa các kỳ 08, 09, 10/2026 đi hết quy trình nghiệp vụ THẬT bằng đúng người có
+ * Dữ liệu demo lịch sử lương (V23, V31): đưa các kỳ 08, 09, 10/2026 (và kỳ 11/2026 ở V31, chỉ đến bước khóa) đi hết quy trình nghiệp vụ THẬT bằng đúng người có
  * grant payroll: HR Lead chốt công + tính lương, Finance Manager đối soát (V25), HR Lead ghi nhận quyết định xử lý xung đột,
  * Giám đốc duyệt, Finance Manager khóa kỳ (tạo phiếu lương PDF) và ghi nhận chi trả.
  * Sau khi kỳ 08 khóa, tạo thêm điều chỉnh truy lĩnh/truy thu để kỳ 09 áp dụng.
  *
- * Chỉ chạy một lần theo background_job DEMO_PAYROLL_HISTORY do V23 tạo; tắt bằng hrflow.demo.payroll-history.enabled=false.
+ * Chỉ chạy một lần theo từng background_job DEMO_PAYROLL_HISTORY do V23 (kỳ 08–10) và V31 (kỳ 11) tạo; tắt bằng hrflow.demo.payroll-history.enabled=false.
  */
 @Component
 @ConditionalOnProperty(name = "hrflow.demo.payroll-history.enabled", havingValue = "true")
@@ -37,7 +37,8 @@ public class DemoPayrollHistorySeeder implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(DemoPayrollHistorySeeder.class);
     private static final String JOB_TYPE = "DEMO_PAYROLL_HISTORY";
     private static final int YEAR = 2026;
-    private static final int[] MONTHS = {8, 9, 10};
+    /** Kỳ 11 chỉ khóa, chưa đánh dấu đã chi trả (ngày chi trả 04/12/2026 chưa tới ở thời điểm dữ liệu demo). */
+    private static final int LAST_PAID_MONTH = 10;
 
     private final JdbcTemplate jdbc;
     private final PayrollService payroll;
@@ -49,17 +50,20 @@ public class DemoPayrollHistorySeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        List<Long> jobs = jdbc.queryForList("""
-                SELECT id FROM background_job WHERE job_type = ? AND status IN ('PENDING', 'FAILED') AND attempts < 3 ORDER BY id
-                """, Long.class, JOB_TYPE);
-        for (Long jobId : jobs) {
+        List<Map<String, Object>> jobs = jdbc.queryForList("""
+                SELECT id, payload::text AS payload FROM background_job
+                WHERE job_type = ? AND status IN ('PENDING', 'FAILED') AND attempts < 3 ORDER BY id
+                """, JOB_TYPE);
+        for (Map<String, Object> job : jobs) {
+            Long jobId = ((Number) job.get("id")).longValue();
             jdbc.update("UPDATE background_job SET status = 'RUNNING', attempts = attempts + 1 WHERE id = ?", jobId);
             try {
-                for (int month : MONTHS) {
+                List<Integer> months = monthsOf((String) job.get("payload"));
+                for (int month : months) {
                     process(month);
                 }
                 jdbc.update("UPDATE background_job SET status = 'DONE', last_error = NULL WHERE id = ?", jobId);
-                log.info("Demo lịch sử lương: đã xử lý xong các kỳ 08–10/{}", YEAR);
+                log.info("Demo lịch sử lương: đã xử lý xong các kỳ {}/{}", months, YEAR);
             } catch (RuntimeException ex) {
                 log.error("Demo lịch sử lương thất bại", ex);
                 String msg = ex.getMessage() == null ? ex.getClass().getName() : ex.getMessage();
@@ -69,6 +73,21 @@ public class DemoPayrollHistorySeeder implements ApplicationRunner {
                 SecurityContextHolder.clearContext();
             }
         }
+    }
+
+    /** Đọc danh sách tháng từ payload JSON {"months":[8,9,10],"year":2026} của job. */
+    private static List<Integer> monthsOf(String payload) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("\"months\"\\s*:\\s*\\[([^\\]]*)\\]").matcher(payload == null ? "" : payload);
+        if (!m.find()) {
+            return List.of(8, 9, 10);
+        }
+        java.util.List<Integer> out = new java.util.ArrayList<>();
+        for (String part : m.group(1).split(",")) {
+            if (!part.isBlank()) {
+                out.add(Integer.parseInt(part.trim()));
+            }
+        }
+        return out;
     }
 
     private void process(int month) {
@@ -102,7 +121,7 @@ public class DemoPayrollHistorySeeder implements ApplicationRunner {
                 as(director, () -> payroll.approve(id));
             } else if ("APPROVED".equals(status)) {
                 as(finance, () -> payroll.lock(id));
-            } else if ("LOCKED".equals(status) && "UNPAID".equals(p.get("payment_status"))) {
+            } else if ("LOCKED".equals(status) && "UNPAID".equals(p.get("payment_status")) && month <= LAST_PAID_MONTH) {
                 as(finance, () -> payroll.markPaid(id, "UNC-VCB-" + YEAR + mm + "-HNQ", payDate));
             } else {
                 break;
