@@ -51,4 +51,11 @@ export const notificationApi = {
   savePreferences: (emailEnabled) => httpClient.put('/notifications/preferences', { emailEnabled }),
 };
 
+// Hộp thư riêng (demo với Mailpit): backend chỉ trả thư gửi tới email của người đang đăng nhập.
+export const mailboxApi = {
+  status: () => httpClient.get('/mailbox/status'),
+  list: (params) => httpClient.get('/mailbox/messages', params),
+  get: (id) => httpClient.get(`/mailbox/messages/${encodeURIComponent(id)}`),
+};
+
 export default recordsApi;
