@@ -197,7 +197,7 @@ Feature: Tài liệu đặc tả và hợp đồng API
 
   Scenario: OpenAPI khớp với code
     When đối chiếu docs/openapi-spec.yaml với các controller của backend
-    Then số thao tác API trong spec bằng số endpoint thật (175 thao tác)
+    Then số thao tác API trong spec bằng số endpoint thật (185 thao tác, 151 đường dẫn)
 ```
 
 ### EP-02 – Xác thực, phân quyền, tài khoản

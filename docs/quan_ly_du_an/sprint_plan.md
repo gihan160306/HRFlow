@@ -184,7 +184,7 @@ Theo `Task.md`, Quan ban đầu phụ trách tính lương; theo `docs/phan_cong
 Tác động: khối lượng kiểm thử dồn về trưởng nhóm trong tuần cuối. Nhóm dùng thêm AI hỗ trợ viết test (xem `ai_audit_log.md`) và kiểm tra lại kết quả bằng cách chạy test thật trên Docker.
 
 ### 5.5. Sprint Review (dự kiến 01/12/2026)
-- Bàn giao: toàn bộ chức năng MVP và phần mở rộng (OT, Sales, báo cáo, Excel, email) đã chạy; unit test 57/57, bộ hồi quy Python 877/877, Playwright 357/357; độ phủ 90,3%; OpenAPI khớp 175 thao tác.
+- Bàn giao: toàn bộ chức năng MVP và phần mở rộng (OT, Sales, báo cáo, Excel, email) đã chạy; unit test 57/57, bộ hồi quy Python 877/877, Playwright 357/357; độ phủ 90,3%; OpenAPI khớp 185 thao tác (175 ngày 30/11, thêm API của DEC-11 ngày 02/12); CSDL 56 bảng, Flyway V1–V32.
 - Còn lại: US-50 (báo cáo Word, chụp ảnh màn hình), US-51 (demo, merge `main`).
 - Giới hạn đã biết: chưa thử camera thật ở máy quầy; email chỉ chạy qua Mailpit; chưa kiểm thử tải lớn; chỉ thử trên Chromium.
 
