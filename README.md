@@ -8,7 +8,7 @@ thay cho quản lý thủ công bằng Excel.
 
 | Mức | Nội dung |
 |---|---|
-| **MVP (bắt buộc)** | Hồ sơ nhân sự và onboarding · Chấm công tại quầy (máy quầy quét QR cá nhân trên điện thoại + chụp ảnh minh chứng) · Nghỉ phép (PTO) kèm duyệt 1 cấp · Engine tính lương, bảo hiểm, thuế TNCN · Phiếu lương PDF · Xác thực JWT + phân quyền RBAC |
+| **MVP (bắt buộc)** | Hồ sơ nhân sự và onboarding · Chấm công tại quầy (máy quầy quét QR cá nhân trên điện thoại + chụp ảnh minh chứng; ảnh lưu 3 tháng, HR hậu kiểm ngẫu nhiên) · Nghỉ phép (PTO) kèm duyệt 1 cấp · Engine tính lương, bảo hiểm, thuế TNCN · Phiếu lương PDF · Xác thực JWT + phân quyền RBAC |
 | **Mở rộng** | Tăng ca (OT) · Hợp đồng và cảnh báo hết hạn · Phụ cấp/khấu trừ · Cổng tự phục vụ (ESS) · Dashboard và báo cáo · Audit trail nâng cao · Thông báo/email |
 
 Vai trò: `Employee`, `Manager`, `HR`, `Admin`. Chi tiết quyền: [docs/permission_matrix.md](docs/permission_matrix.md).
@@ -30,7 +30,7 @@ Công nghệ:
 
 | Thành phần | Công nghệ |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1.1, Spring Security (JWT), JdbcTemplate, Flyway (`V1`–`V28`) |
+| Backend | Java 21, Spring Boot 4.1.1, Spring Security (JWT), JdbcTemplate, Flyway (`V1`–`V30`) |
 | Database | PostgreSQL 16 (trigger khóa kỳ lương, ràng buộc hiệu lực theo ngày) |
 | Frontend | React 18, Vite 6, React Router 7, Tailwind CSS |
 | Job nền | `@Scheduled` trong backend: sinh phiếu lương PDF (30 giây/lần), bảo trì hằng ngày 00:05 (chốt nghỉ việc tới hạn, trạng thái hợp đồng, điều chuyển tương lai, cấp phép năm) |
@@ -129,7 +129,7 @@ Nhóm làm theo **Scrum** với **3 sprint** (S1 07/09–04/10, S2 05/10–01/11
 | File | Nội dung |
 |---|---|
 | [docs/SRS.md](docs/SRS.md) | Đặc tả yêu cầu phần mềm |
-| [docs/openapi-spec.yaml](docs/openapi-spec.yaml) | Hợp đồng API (OpenAPI 3.1.0, 143 đường dẫn / 175 thao tác) |
+| [docs/openapi-spec.yaml](docs/openapi-spec.yaml) | Hợp đồng API (OpenAPI 3.1.0, 151 đường dẫn / 185 thao tác) |
 | [docs/company_profile.md](docs/company_profile.md) | Hồ sơ công ty, cơ cấu, chính sách lương/phụ cấp, tuyến duyệt PTO/OT (baseline) |
 | [docs/permission_matrix.md](docs/permission_matrix.md) | Ma trận phân quyền vai trò × chức năng (baseline) |
 | [docs/payroll_rules.md](docs/payroll_rules.md) | Công thức lương, thuế, bảo hiểm, OT kèm ví dụ số (baseline) |

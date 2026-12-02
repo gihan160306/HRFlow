@@ -15,6 +15,13 @@ export const attendanceApi = {
   points: () => httpClient.get('/attendance-points'),
   createPoint: (data) => httpClient.post('/attendance-points', data),
   updatePoint: (id, data) => httpClient.put(`/attendance-points/${id}`, data),
+  // Hậu kiểm ảnh minh chứng (chỉ HR)
+  photoReviews: () => httpClient.get('/attendance/photo-reviews'),
+  photoReview: (id) => httpClient.get(`/attendance/photo-reviews/${id}`),
+  createPhotoReview: (data) => httpClient.post('/attendance/photo-reviews', data),
+  decidePhotoReviewItem: (id, itemId, result, note) => httpClient.post(`/attendance/photo-reviews/${id}/items/${itemId}/decision`, { result, note }),
+  resolvePhotoReviewItem: (id, itemId, note) => httpClient.post(`/attendance/photo-reviews/${id}/items/${itemId}/resolve`, { note }),
+  photoReviewReport: (params) => httpClient.get('/attendance/photo-reviews/report', params),
   photo: (id, kind) => httpClient.get(`/attendance/${id}/photo`, { kind }, { responseType: 'blob' }),
 };
 

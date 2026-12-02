@@ -8,7 +8,7 @@ Thư mục này gom các tài liệu quản lý dự án nộp kèm đồ án cu
 | [sprint_plan.md](sprint_plan.md) | 3 sprint: Sprint Goal, Sprint Backlog, Review, Retrospective; lập lại kế hoạch khi một thành viên rời nhóm; burn-up |
 | [kanban_board.md](kanban_board.md) | Quy tắc bảng Kanban, trạng thái bảng ở 4 thời điểm, thẻ lỗi, cách dựng bảng trên GitHub Projects/Trello |
 | [kanban_board.csv](kanban_board.csv) | Dữ liệu 51 thẻ để nhập vào GitHub Projects hoặc Trello |
-| [qa_log.md](qa_log.md) | 34 câu hỏi – quyết định nội bộ, 13 câu hỏi xin ý kiến giảng viên, các vấn đề còn mở |
+| [qa_log.md](qa_log.md) | 38 câu hỏi – quyết định nội bộ, 13 câu hỏi xin ý kiến giảng viên, các vấn đề còn mở |
 | [pcl_personal_contribution_log.md](pcl_personal_contribution_log.md) | Đóng góp từng thành viên kèm mã commit, bảng thống nhất tỷ lệ đóng góp |
 | [ai_audit_log.md](ai_audit_log.md) | Quy tắc dùng AI, nhật ký dùng AI của từng thành viên, cách kiểm soát rủi ro |
 

@@ -446,7 +446,8 @@ def lifecycle():
     s, b = call('PATCH', f"/accounts/{a_emp['id']}/role", adm, {'role': 'ADMIN', 'reason': 'x'}); check('LC-50', 'Đổi role nhân viên thành ADMIN -> 422', s == 422, (s, code(b)))
     s, b = call('PATCH', f"/accounts/{a_emp['id']}/role", adm, {'role': 'MANAGER', 'reason': 'Bổ nhiệm trưởng nhóm'})
     check('LC-51', 'Đổi role Employee -> Manager, token cũ bị thu hồi', s == 200 and b['role'] == 'MANAGER' and call('GET', '/auth/me', tok)[0] == 401, (s, code(b)))
-    s, b = call('POST', f"/accounts/{a_emp['id']}/reset-password", adm, {'reason': 'Quên mật khẩu'})
+    s, b = call('POST', '/password-reset-requests', hr, {'employeeId': a_emp['employeeId'], 'verificationMethod': 'PHONE_CALLBACK', 'note': 'Quên mật khẩu, gọi lại số trong hồ sơ'})
+    s, b = call('POST', f"/password-reset-requests/{b['id']}/process", adm, {'note': 'Quên mật khẩu'})
     tmp = b['temporaryPassword']
     s, b = call('POST', '/auth/login', body=dict(email=d['workEmail'], password=tmp)); check('LC-52', 'Đăng nhập bằng MK tạm sau reset, buộc đổi MK', s == 200 and b['mustChangePassword'], s)
     tk = b['token']

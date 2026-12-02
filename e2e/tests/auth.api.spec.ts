@@ -4,6 +4,13 @@ import { API, PASSWORD, USERS, call, codeOf, login, forget } from './helpers';
 // Backend gốc (actuator, swagger không đi qua proxy nginx của frontend)
 const BACKEND = process.env.BACKEND_URL || 'http://localhost:8000';
 
+/** Quên mật khẩu: HR xác minh và đề nghị, Admin xử lý; trả về phản hồi của bước Admin (có temporaryPassword). */
+async function resetViaRequest(request: any, admin: string, hr: string, acc: any, note: string) {
+  const cr = await call(request, 'POST', '/password-reset-requests', hr, { employeeId: acc.employeeId, verificationMethod: 'IN_PERSON', note });
+  expect(cr.status, 'HR tạo đề nghị đặt lại MK').toBe(201);
+  return call(request, 'POST', `/password-reset-requests/${cr.body.id}/process`, admin, { note });
+}
+
 test.describe('Xác thực và phiên đăng nhập', () => {
   for (const [role, email] of Object.entries(USERS)) {
     test(`AUTH-01: đăng nhập đúng (${role})`, async ({ request }) => {
@@ -114,9 +121,10 @@ test.describe('Xác thực và phiên đăng nhập', () => {
 
   test('AUTH-25..27: mật khẩu tạm buộc đổi trước khi dùng API khác (PASSWORD_CHANGE_REQUIRED)', async ({ request }) => {
     const admin = await login(request, USERS.admin);
+    const hr = await login(request, USERS.hr);
     const accs = await call(request, 'GET', '/accounts', admin);
     const acc = accs.body.find((a: any) => a.email === 'nv054@hnqmedia.example');
-    const reset = await call(request, 'POST', `/accounts/${acc.id}/reset-password`, admin, { reason: 'Kiểm thử Playwright' });
+    const reset = await resetViaRequest(request, admin, hr, acc, 'Kiểm thử Playwright');
     expect(reset.status).toBe(200);
     const tmp = reset.body.temporaryPassword;
     const lg = await call(request, 'POST', '/auth/login', null, { email: acc.email, password: tmp });
@@ -129,7 +137,57 @@ test.describe('Xác thực và phiên đăng nhập', () => {
     expect(ch.status).toBe(200);
     expect((await call(request, 'GET', '/leave-requests/me', ch.body.token)).status).toBe(200);
     // trả lại mật khẩu mặc định để không ảnh hưởng ca khác
-    await call(request, 'POST', `/accounts/${acc.id}/reset-password`, admin, { reason: 'dọn' });
+    await resetViaRequest(request, admin, hr, acc, 'dọn');
+  });
+
+  test('AUTH-30: đặt lại MK tài khoản nhân viên phải qua đề nghị của HR (tách trách nhiệm)', async ({ request }) => {
+    const admin = await login(request, USERS.admin);
+    const hr = await login(request, USERS.hr);
+    const emp = await login(request, USERS.emp);
+    const accs = await call(request, 'GET', '/accounts', admin);
+    const acc = accs.body.find((a: any) => a.email === 'nv099@hnqmedia.example');
+    // Admin không đặt lại trực tiếp cho tài khoản nhân viên
+    const direct = await call(request, 'POST', `/accounts/${acc.id}/reset-password`, admin, { reason: 'thử' });
+    expect(direct.status).toBe(422);
+    expect(codeOf(direct)).toBe('RESET_REQUEST_REQUIRED');
+    // Chỉ HR được tạo đề nghị
+    const body = { employeeId: acc.employeeId, verificationMethod: 'IN_PERSON', note: 'Đối chiếu CCCD' };
+    expect((await call(request, 'POST', '/password-reset-requests', admin, body)).status).toBe(403);
+    expect((await call(request, 'POST', '/password-reset-requests', emp, body)).status).toBe(403);
+    expect((await call(request, 'POST', '/password-reset-requests', hr, { ...body, verificationMethod: 'KHAC' })).status).toBe(422);
+    expect((await call(request, 'POST', '/password-reset-requests', hr, { ...body, note: ' ' })).status).toBeGreaterThanOrEqual(400);
+    const created = await call(request, 'POST', '/password-reset-requests', hr, body);
+    expect(created.status).toBe(201);
+    expect(created.body.status).toBe('PENDING');
+    // Một tài khoản chỉ có một đề nghị đang chờ
+    expect((await call(request, 'POST', '/password-reset-requests', hr, body)).status).toBe(409);
+    // HR không tự xử lý; chỉ Admin xử lý
+    expect((await call(request, 'POST', `/password-reset-requests/${created.body.id}/process`, hr, {})).status).toBe(403);
+    expect((await call(request, 'GET', '/password-reset-requests', emp)).status).toBe(403);
+    expect((await call(request, 'GET', '/password-reset-requests', hr)).status).toBe(200);
+    const done = await call(request, 'POST', `/password-reset-requests/${created.body.id}/process`, admin, { note: 'Đã chuyển trực tiếp' });
+    expect(done.status).toBe(200);
+    expect(done.body.request.status).toBe('DONE');
+    expect(done.body.temporaryPassword).toBeTruthy();
+    // Đã xử lý thì không xử lý lại
+    expect((await call(request, 'POST', `/password-reset-requests/${created.body.id}/process`, admin, {})).status).toBe(409);
+    // Đề nghị khác: Admin từ chối cần lý do
+    const second = await call(request, 'POST', '/password-reset-requests', hr, body);
+    expect(second.status).toBe(201);
+    expect((await call(request, 'POST', `/password-reset-requests/${second.body.id}/reject`, admin, {})).status).toBe(422);
+    const rej = await call(request, 'POST', `/password-reset-requests/${second.body.id}/reject`, admin, { reason: 'Chưa xác minh đủ' });
+    expect(rej.status).toBe(200);
+    expect(rej.body.status).toBe('REJECTED');
+  });
+
+  test('AUTH-31: HR không tự đề nghị đặt lại mật khẩu cho chính mình', async ({ request }) => {
+    const admin = await login(request, USERS.admin);
+    const hr = await login(request, USERS.hr);
+    const accs = await call(request, 'GET', '/accounts', admin);
+    const me = accs.body.find((a: any) => a.email === USERS.hr);
+    const r = await call(request, 'POST', '/password-reset-requests', hr, { employeeId: me.employeeId, verificationMethod: 'IN_PERSON', note: 'tự đề nghị' });
+    expect(r.status).toBe(403);
+    expect(codeOf(r)).toBe('SELF_RESET_REQUEST');
   });
 
   test('AUTH-28/29: KIOSK chỉ gọi được nhóm /kiosk/**; người dùng thường không gọi được /kiosk/**', async ({ request }) => {

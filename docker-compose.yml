@@ -43,6 +43,7 @@ x-backend-env: &backend-env
   ATTENDANCE_PUNCH_WINDOW_SECONDS: ${ATTENDANCE_PUNCH_WINDOW_SECONDS:-30}
   ATTENDANCE_MIN_CHECKOUT_GAP_MINUTES: ${ATTENDANCE_MIN_CHECKOUT_GAP_MINUTES:-30}
   ATTENDANCE_PHOTO_MAX_KB: ${ATTENDANCE_PHOTO_MAX_KB:-200}
+  ATTENDANCE_PHOTO_RETENTION_MONTHS: ${ATTENDANCE_PHOTO_RETENTION_MONTHS:-3}
 
 services:
   db:
@@ -92,6 +93,7 @@ services:
         # Biến VITE_* được nhúng vào bundle lúc BUILD: đổi giá trị thì phải build lại.
         # Mặc định /api/v1 (cùng origin, nginx proxy sang backend).
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
+        VITE_IDLE_TIMEOUT_MINUTES: ${VITE_IDLE_TIMEOUT_MINUTES:-15}
     restart: unless-stopped
     depends_on:
       backend:

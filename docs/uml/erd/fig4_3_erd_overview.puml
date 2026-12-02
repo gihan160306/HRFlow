@@ -7,10 +7,11 @@ left to right direction
 skinparam nodesep 12
 skinparam ranksep 40
 skinparam entityBorderColor #1565C0
-package "Nhóm A – Tài khoản, phân quyền & tuyến duyệt (6)" #E3F2FD {
+package "Nhóm A – Tài khoản, phân quyền & tuyến duyệt (7)" #E3F2FD {
   entity user_account
   entity password_history
   entity account_request
+  entity password_reset_request
   entity payroll_grant
   entity approval_route
   entity approver_unavailability
@@ -28,7 +29,7 @@ package "Nhóm B – Tổ chức & hồ sơ nhân sự (11)" #E8F5E9 {
   entity dependent
   entity insurance_profile
 }
-package "Nhóm C – Lịch làm việc & chấm công (9)" #FFF3E0 {
+package "Nhóm C – Lịch làm việc & chấm công (11)" #FFF3E0 {
   entity work_schedule
   entity work_schedule_day
   entity employee_schedule
@@ -37,6 +38,8 @@ package "Nhóm C – Lịch làm việc & chấm công (9)" #FFF3E0 {
   entity employee_qr_token
   entity attendance_record
   entity attendance_photo
+  entity photo_review_batch
+  entity photo_review_item
   entity attendance_adjustment
 }
 package "Nhóm D – Nghỉ phép (5)" #F3E5F5 {
@@ -98,6 +101,8 @@ attendance_point ||--o{ attendance_record
 attendance_point ||--o{ attendance_record
 attendance_photo ||--o{ attendance_record
 attendance_photo ||--o{ attendance_record
+photo_review_batch ||--o{ photo_review_item
+attendance_record ||--o{ photo_review_item
 attendance_record ||--o{ attendance_adjustment
 leave_type ||--o{ leave_request
 leave_request ||--o{ leave_request

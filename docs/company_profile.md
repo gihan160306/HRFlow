@@ -148,6 +148,8 @@ Tài khoản/hồ sơ có các trạng thái: **Onboarding** (đang tiếp nhậ
 
 Ngoài 4 vai trò của người dùng, HRFlow có **tài khoản thiết bị `KIOSK`** dành cho máy chấm công đặt tại quầy (Mục 5.2). Đây không phải vai trò thứ năm: tài khoản này không gắn với người hay hồ sơ nhân viên, không có chức danh, không được cấp quyền payroll và chỉ dùng để quét QR, chụp ảnh minh chứng tại điểm chấm công được gắn. Admin tạo/khóa tài khoản thiết bị theo yêu cầu của HR; HR gắn tài khoản với điểm chấm công.
 
+**Quên mật khẩu và phiên đăng nhập:** nhân viên quên mật khẩu thì gặp **HR** để xác minh danh tính (gặp trực tiếp đối chiếu giấy tờ, gọi lại số điện thoại đã đăng ký trong hồ sơ, hoặc Manager trực tiếp xác nhận); HR tạo đề nghị đặt lại mật khẩu trong HRFlow; **Admin** thực hiện đặt lại. Hệ thống sinh mật khẩu tạm (chỉ Admin thấy, không gửi qua email), buộc nhân viên đổi ngay khi đăng nhập, thu hồi các phiên cũ và ghi nhật ký. HR không tự đặt lại, Admin không đặt lại cho nhân viên khi chưa có đề nghị của HR; cách này tách trách nhiệm giữa người xác minh và người thực thi. Phiên đăng nhập tự kết thúc sau **15 phút không thao tác** (không áp dụng cho máy chấm công tại quầy).
+
 Quy trình duyệt PTO/OT sử dụng **một cấp phê duyệt** theo tuyến tại bảng dưới đây. Người duyệt được xác định theo từng hàng trong bảng, không mặc định HR Lead duyệt mọi đơn thiếu Manager. Khi người duyệt vắng mặt hoặc có xung đột lợi ích, chỉ người dự phòng được chỉ định trước mới được thay thế. Không tự duyệt, không chuyển tiếp qua nhiều cấp. Mọi quyết định duyệt/từ chối phải lưu người thực hiện, thời gian, lý do và căn cứ thay thế (nếu có). `permission_matrix.md` quy định chi tiết quyền hệ thống; vai trò hệ thống, chức danh và ủy quyền là các dữ liệu độc lập.
 
 | Người gửi đơn | Người duyệt chính | Người thay thế khi vắng mặt/không thể xử lý |
@@ -188,10 +190,11 @@ HNQ Media đặt **máy chấm công tại quầy lễ tân** (điểm chấm c�
 1. Khi bắt đầu ca (**check-in**) hoặc kết thúc ca (**check-out**), nhân viên đăng nhập HRFlow trên điện thoại và bấm **Chấm công**; điện thoại hiển thị mã QR cá nhân. Mã này do hệ thống cấp, chỉ có hiệu lực trong thời gian ngắn và chỉ dùng được một lần.
 2. Nhân viên đưa màn hình điện thoại vào camera của máy chấm công. Máy quét mã; nếu mã hợp lệ, máy hiển thị tên nhân viên và chuyển ngay sang **chụp ảnh minh chứng** tại quầy. Mã không hợp lệ hoặc hết hạn thì máy báo lỗi và không ghi công.
 3. Sau khi chụp ảnh, hệ thống ghi nhận check-in/check-out theo giờ của hệ thống, kèm điểm chấm công và ảnh minh chứng; lượt chấm đầu tiên trong ngày là check-in, lượt sau là check-out. Dữ liệu chấm công hiển thị ngay trên web cho nhân viên, Manager và HR theo quyền.
-4. Ảnh minh chứng chỉ dùng để đối chiếu khi cần, không dùng nhận diện khuôn mặt; chỉ nhân viên đó, Manager trực tiếp và HR được xem.
+4. Ảnh minh chứng chỉ dùng để đối chiếu khi cần, không dùng nhận diện khuôn mặt; chỉ nhân viên đó, Manager trực tiếp và HR được xem. **Ảnh chỉ lưu 3 tháng**: quá hạn hệ thống tự xóa ảnh nhưng giữ bản ghi công (trừ ảnh của công đang chờ rà soát hoặc lượt hậu kiểm còn nghi vấn chưa xử lý).
 5. Không chấm được tại quầy (máy hỏng, quên/hết pin điện thoại, đi công tác) thì nhân viên gửi yêu cầu điều chỉnh công kèm giải trình/minh chứng để Manager/HR xác nhận.
 6. Hệ thống lưu thời gian thực tế, đối chiếu giờ bắt đầu/kết thúc và thời gian nghỉ trưa.
 7. Hệ thống tính số giờ làm thường được xác nhận, số phút đi trễ/về sớm và trường hợp dữ liệu thiếu.
+8. **Hậu kiểm ảnh:** để hạn chế chấm công hộ, HR định kỳ (khuyến nghị mỗi tuần) tạo đợt hậu kiểm, hệ thống lấy ngẫu nhiên khoảng 2–5% lượt chấm còn ảnh; HR xem ảnh, đối chiếu và ghi **Đạt** hoặc **Nghi vấn** (kèm ghi chú). Nghi vấn chỉ là dấu hiệu để hỏi lại nhân viên và Manager; việc xử lý theo nội quy lao động, không phạt tiền và không tự động. HR không tự hậu kiểm lượt chấm của mình. Mỗi lượt kiểm lưu người kiểm, thời điểm, kết quả và có báo cáo hậu kiểm. Công ty nên thông báo trước cho nhân viên về việc hậu kiểm ngẫu nhiên.
 8. Nhân viên xem công của mình; nếu có sai sót thì gửi yêu cầu giải trình/chỉnh công.
 9. Manager xác nhận dữ liệu thực tế; HR rà soát, chốt dữ liệu trước kỳ lương.
 10. Bảng công kỳ đã khóa không được sửa trực tiếp; nếu phát hiện sai phải đi theo điều chỉnh kỳ sau.

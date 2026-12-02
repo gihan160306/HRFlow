@@ -14,6 +14,12 @@ export const adminApi = {
   processAccountRequest: (id, data) => httpClient.post(`/account-requests/${id}/process`, data ?? {}),
   rejectAccountRequest: (id, reason) => httpClient.post(`/account-requests/${id}/reject`, { reason }),
 
+  // Quên mật khẩu: HR xác minh danh tính và đề nghị, Admin thực hiện đặt lại.
+  passwordResetRequests: () => httpClient.get('/password-reset-requests'),
+  createPasswordResetRequest: (data) => httpClient.post('/password-reset-requests', data),
+  processPasswordResetRequest: (id, note) => httpClient.post(`/password-reset-requests/${id}/process`, { note }),
+  rejectPasswordResetRequest: (id, reason) => httpClient.post(`/password-reset-requests/${id}/reject`, { reason }),
+
   grants: () => httpClient.get('/grants'),
   createGrant: (data) => httpClient.post('/grants', data),
   revokeGrant: (id, reason) => httpClient.post(`/grants/${id}/revoke`, { reason }),

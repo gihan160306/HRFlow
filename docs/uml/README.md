@@ -1,6 +1,6 @@
 # Sơ đồ UML của báo cáo HRFlow
 
-Mã PlantUML của các hình trong báo cáo cuối kỳ (`docs/BaoCao_CuoiKi_CNPM_HRFlow_v2.docx`). Tên file `figX_Y_*` tương ứng **Hình X.Y** trong báo cáo. Ảnh PNG sinh ra nằm ở `png/`.
+Mã PlantUML của các hình trong báo cáo cuối kỳ (`docs/BaoCao_CuoiKi_CNPM_HRFlow_v3.docx`). Tên file `figX_Y_*` tương ứng **Hình X.Y** trong báo cáo. Ảnh PNG sinh ra nằm ở `png/`.
 
 | Hình | File | Nội dung |
 |---|---|---|

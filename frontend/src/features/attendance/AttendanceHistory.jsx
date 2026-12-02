@@ -7,7 +7,7 @@ import attendanceApi from '../../api/attendanceApi';
 import { formatDate, formatTime, formatMinutes } from '../../utils/formatDate';
 
 /** Ảnh minh chứng do máy chấm công tại quầy chụp; chỉ trả theo phạm vi own/team/company (backend kiểm tra). */
-function PhotoModal({ target, onClose }) {
+export function PhotoModal({ target, onClose }) {
   const [urls, setUrls] = useState({});
   const [error, setError] = useState('');
 
@@ -17,7 +17,8 @@ function PhotoModal({ target, onClose }) {
     const created = [];
     setUrls({});
     setError('');
-    const kinds = [target.hasCheckInPhoto && 'in', target.hasCheckOutPhoto && 'out'].filter(Boolean);
+    // Ảnh quá thời hạn lưu đã bị xóa nội dung (photoInPurged/photoOutPurged): không gọi API tải ảnh.
+    const kinds = [target.hasCheckInPhoto && !target.photoInPurged && 'in', target.hasCheckOutPhoto && !target.photoOutPurged && 'out'].filter(Boolean);
     Promise.all(kinds.map((k) => attendanceApi.photo(target.id, k).then((blob) => [k, URL.createObjectURL(blob)])))
       .then((pairs) => {
         pairs.forEach(([, u]) => created.push(u));
@@ -34,10 +35,12 @@ function PhotoModal({ target, onClose }) {
     <Modal isOpen={Boolean(target)} title={target ? `Ảnh minh chứng ${formatDate(target.workDate)}${target.employeeName ? ` – ${target.employeeName}` : ''}` : ''} onClose={onClose} maxWidth="max-w-2xl">
       {error && <ErrorMessage message={error} />}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {[['in', 'Check-in', target?.checkInAt, target?.checkInPoint], ['out', 'Check-out', target?.checkOutAt, target?.checkOutPoint]].map(([k, label, at, point]) => (
+        {[['in', 'Check-in', target?.checkInAt, target?.checkInPoint, target?.photoInPurged], ['out', 'Check-out', target?.checkOutAt, target?.checkOutPoint, target?.photoOutPurged]].map(([k, label, at, point, purged]) => (
           <figure key={k} className="space-y-1.5">
             <div className="aspect-[4/3] bg-slate-100 rounded-xl overflow-hidden flex items-center justify-center">
-              {urls[k] ? <img src={urls[k]} alt={`Ảnh ${label}`} className="w-full h-full object-cover" /> : <span className="text-xs text-slate-400">Không có ảnh</span>}
+              {urls[k]
+                ? <img src={urls[k]} alt={`Ảnh ${label}`} className="w-full h-full object-cover" />
+                : <span className="text-xs text-slate-400 px-3 text-center">{purged ? 'Ảnh đã quá thời hạn lưu (3 tháng) và đã bị xóa' : 'Không có ảnh'}</span>}
             </div>
             <figcaption className="text-xs text-slate-500">{label} {formatTime(at)}{point ? ` • ${point}` : ''}</figcaption>
           </figure>
@@ -87,10 +90,12 @@ export function AttendanceHistory({ records = [], showEmployee = false, onConfir
                     {r.reviewReason && <span className="block text-xs text-amber-700 mt-1">{r.reviewReason}</span>}
                   </td>
                   <td className="px-4 py-3.5 text-xs">
-                    {r.hasCheckInPhoto || r.hasCheckOutPhoto ? (
+                    {(r.hasCheckInPhoto && !r.photoInPurged) || (r.hasCheckOutPhoto && !r.photoOutPurged) ? (
                       <button type="button" onClick={() => setPhotoOf(r)} className="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold">
                         <Image className="w-4 h-4" /> Xem ảnh
                       </button>
+                    ) : r.hasCheckInPhoto || r.hasCheckOutPhoto ? (
+                      <span className="text-slate-400" title="Ảnh minh chứng chỉ lưu 3 tháng">Ảnh đã hết hạn lưu</span>
                     ) : (
                       <span className="text-slate-400">{r.method === 'QR' ? '-' : 'Điều chỉnh công'}</span>
                     )}

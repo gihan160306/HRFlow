@@ -25,6 +25,11 @@ const ACCOUNT_STATUS = {
   LOCKED: { label: 'Đã khóa', cls: 'bg-red-50 text-red-700 border-red-200' },
   DISABLED: { label: 'Vô hiệu', cls: 'bg-slate-100 text-slate-600 border-slate-200' },
 };
+const RESET_STATUS = {
+  PENDING: { label: 'Chờ Admin', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  DONE: { label: 'Đã đặt lại', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
+  REJECTED: { label: 'Từ chối', cls: 'bg-red-50 text-red-700 border-red-200' },
+};
 const REQUEST_STATUS = {
   PENDING: { label: 'Chờ xử lý', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
   DONE: { label: 'Đã cấp', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' },
@@ -35,6 +40,13 @@ function Pill({ map, value }) {
   const c = map[value] || { label: value, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
   return <span className={`inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold border ${c.cls}`}>{c.label}</span>;
 }
+
+const RESET_METHODS = [
+  { value: 'IN_PERSON', label: 'Gặp trực tiếp, đối chiếu giấy tờ' },
+  { value: 'PHONE_CALLBACK', label: 'Gọi lại số điện thoại đã đăng ký trong hồ sơ' },
+  { value: 'MANAGER_CONFIRMED', label: 'Quản lý trực tiếp xác nhận' },
+];
+const METHOD_LABELS = Object.fromEntries(RESET_METHODS.map((m) => [m.value, m.label]));
 
 const box = 'bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden';
 
@@ -53,6 +65,7 @@ export function AccountsPage() {
   const accounts = useAsync(() => adminApi.accounts(), [], { enabled: isAdmin });
   const requests = useAsync(() => adminApi.accountRequests(), []);
   const grants = useAsync(() => adminApi.grants(), [], { enabled: isAdmin });
+  const resets = useAsync(() => adminApi.passwordResetRequests(), []);
   const people = useAsync(() => employeeApi.options(), [], { enabled: isHR });
   // Admin chỉ xem được định danh tối thiểu của nhân viên: dùng để chọn người chưa có tài khoản.
   const staff = useAsync(() => employeeApi.list({ page: 0, size: 200 }), [], { enabled: isAdmin });
@@ -61,6 +74,7 @@ export function AccountsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [createFrom, setCreateFrom] = useState(null); // account request đang xử lý
   const [requestOpen, setRequestOpen] = useState(false);
+  const [resetOpen, setResetOpen] = useState(false);
   const [grantOpen, setGrantOpen] = useState(false);
   const [roleFor, setRoleFor] = useState(null);
   const [prompt, setPrompt] = useState(null); // { title, label, confirmLabel, run(reason) }
@@ -68,6 +82,7 @@ export function AccountsPage() {
   const tabs = [
     ...(isAdmin ? [{ key: 'accounts', label: 'Tài khoản', count: accounts.data?.length }] : []),
     { key: 'requests', label: 'Đề nghị cấp tài khoản', count: requests.data?.filter((r) => r.status === 'PENDING').length },
+    { key: 'resets', label: 'Đề nghị đặt lại mật khẩu', count: resets.data?.filter((r) => r.status === 'PENDING').length },
     ...(isAdmin ? [{ key: 'grants', label: 'Quyền payroll', count: grants.data?.filter((g) => g.active).length }] : []),
   ];
 
@@ -100,7 +115,10 @@ export function AccountsPage() {
           {a.status === 'LOCKED'
             ? <Button size="sm" variant="outline" icon={Unlock} onClick={() => askReason(`Mở khóa ${a.email}`, 'Mở khóa', (r) => adminApi.unlockAccount(a.id, r).then(accounts.reload))}>Mở khóa</Button>
             : <Button size="sm" variant="outline" icon={Lock} onClick={() => askReason(`Khóa ${a.email}`, 'Khóa', (r) => adminApi.lockAccount(a.id, r).then(accounts.reload), 'danger')}>Khóa</Button>}
-          <Button size="sm" variant="outline" icon={KeyRound} onClick={() => askReason(`Đặt lại mật khẩu ${a.email}`, 'Đặt lại', (r) => adminApi.resetPassword(a.id, r).then((res) => { showTemp(`Mật khẩu tạm của ${a.email}`, res); accounts.reload(); }))}>Đặt lại MK</Button>
+          {/* Tài khoản nhân viên chỉ đặt lại theo đề nghị đã xác minh của HR (tab "Đề nghị đặt lại mật khẩu"). */}
+          {a.employeeId
+            ? <span className="self-center text-xs text-slate-400" title="HR xác minh danh tính và đề nghị, Admin thực hiện ở tab Đề nghị đặt lại mật khẩu">Đặt lại MK: qua đề nghị của HR</span>
+            : <Button size="sm" variant="outline" icon={KeyRound} onClick={() => askReason(`Đặt lại mật khẩu ${a.email}`, 'Đặt lại', (r) => adminApi.resetPassword(a.id, r).then((res) => { showTemp(`Mật khẩu tạm của ${a.email}`, res); accounts.reload(); }))}>Đặt lại MK</Button>}
           {a.role !== 'KIOSK' && <Button size="sm" variant="outline" icon={UserCog} onClick={() => setRoleFor(a)}>Vai trò</Button>}
         </div>
       ),
@@ -119,6 +137,22 @@ export function AccountsPage() {
         <div className="flex justify-end gap-1.5">
           <Button size="sm" onClick={() => setCreateFrom(r)}>Cấp tài khoản</Button>
           <Button size="sm" variant="danger" onClick={() => askReason('Từ chối đề nghị', 'Từ chối', (reason) => adminApi.rejectAccountRequest(r.id, reason).then(requests.reload), 'danger')}>Từ chối</Button>
+        </div>
+      ),
+    }] : []),
+  ];
+
+  const resetColumns = [
+    { key: 'employeeName', header: 'Nhân viên', render: (r) => (<><p className="font-semibold text-slate-900">{r.employeeName}</p><p className="text-xs text-slate-500">{r.employeeCode} • {r.accountEmail}</p></>) },
+    { key: 'verificationMethod', header: 'Xác minh danh tính', render: (r) => (<><p>{METHOD_LABELS[r.verificationMethod] || r.verificationMethod}</p><p className="text-xs text-slate-500">{r.note}</p></>) },
+    { key: 'requestedByName', header: 'HR đề nghị', render: (r) => (<><p>{r.requestedByName}</p><p className="text-xs text-slate-500">{formatDateTime(r.createdAt)}</p></>) },
+    { key: 'status', header: 'Trạng thái', render: (r) => (<><Pill map={RESET_STATUS} value={r.status} />{r.processedByName && <p className="text-xs text-slate-500 mt-1">{r.processedByName} • {formatDateTime(r.processedAt)}</p>}{r.processNote && <p className="text-xs text-slate-500">{r.processNote}</p>}</>) },
+    ...(isAdmin ? [{
+      key: 'actions', header: 'Xử lý', align: 'right', render: (r) => r.status === 'PENDING' && (
+        <div className="flex justify-end gap-1.5">
+          <Button size="sm" icon={KeyRound} onClick={() => setPrompt({ title: `Đặt lại mật khẩu cho ${r.employeeName}`, label: 'Ghi chú (đã chuyển mật khẩu tạm cho ai, bằng cách nào)', confirmLabel: 'Đặt lại', variant: 'primary', required: false,
+            run: (note) => adminApi.processPasswordResetRequest(r.id, note).then((res) => { showTemp(`Mật khẩu tạm của ${r.accountEmail}`, res); resets.reload(); accounts.reload(); }) })}>Đặt lại</Button>
+          <Button size="sm" variant="danger" onClick={() => askReason('Từ chối đề nghị đặt lại mật khẩu', 'Từ chối', (reason) => adminApi.rejectPasswordResetRequest(r.id, reason).then(resets.reload), 'danger')}>Từ chối</Button>
         </div>
       ),
     }] : []),
@@ -152,13 +186,14 @@ export function AccountsPage() {
           <h1 className="text-2xl font-extrabold text-slate-900 tracking-tight">Tài khoản & phân quyền</h1>
           <p className="text-sm text-slate-500 mt-0.5">
             {isAdmin
-              ? 'Admin cấp/khóa tài khoản và cấp quyền payroll theo quyết định; Admin không được giữ quyền lương.'
-              : 'HR đề nghị cấp tài khoản cho nhân viên; Admin là người khởi tạo tài khoản.'}
+              ? 'Admin cấp/khóa tài khoản, đặt lại mật khẩu theo đề nghị đã xác minh của HR và cấp quyền payroll theo quyết định; Admin không được giữ quyền lương.'
+              : 'HR đề nghị cấp tài khoản và xác minh danh tính để đề nghị đặt lại mật khẩu; Admin là người thực hiện.'}
           </p>
         </div>
         <div className="flex gap-2">
           {isAdmin && tab === 'accounts' && <Button icon={Plus} onClick={() => setCreateOpen(true)}>Tạo tài khoản</Button>}
           {isHR && tab === 'requests' && <Button icon={Plus} onClick={() => setRequestOpen(true)}>Đề nghị cấp tài khoản</Button>}
+          {isHR && tab === 'resets' && <Button icon={KeyRound} onClick={() => setResetOpen(true)}>Đề nghị đặt lại mật khẩu</Button>}
           {isAdmin && tab === 'grants' && <Button icon={ShieldPlus} onClick={() => setGrantOpen(true)}>Cấp quyền payroll</Button>}
         </div>
       </div>
@@ -259,6 +294,7 @@ export function AccountsPage() {
           </>
         )}
         {tab === 'requests' && <DataTable columns={requestColumns} {...requests} rows={requests.data} onRetry={requests.reload} emptyTitle="Chưa có đề nghị nào" />}
+        {tab === 'resets' && <DataTable columns={resetColumns} {...resets} rows={resets.data} onRetry={resets.reload} emptyTitle="Chưa có đề nghị đặt lại mật khẩu nào" />}
         {tab === 'grants' && <DataTable columns={grantColumns} {...grants} rows={grants.data} onRetry={grants.reload} emptyTitle="Chưa có quyền payroll nào được cấp" />}
       </div>
 
@@ -306,6 +342,24 @@ export function AccountsPage() {
         onSubmit={async (v) => {
           await adminApi.createAccountRequest({ employeeId: Number(v.employeeId), requestedRole: v.requestedRole, reason: v.reason.trim() || undefined });
           requests.reload();
+        }}
+      />
+
+      <FormModal
+        isOpen={resetOpen}
+        title="Đề nghị đặt lại mật khẩu"
+        description="Chỉ đề nghị sau khi HR đã xác minh danh tính nhân viên. Admin sẽ đặt lại, hệ thống sinh mật khẩu tạm, buộc đổi ngay và thu hồi phiên cũ."
+        fields={[
+          { name: 'employeeId', label: 'Nhân viên', type: 'select', options: peopleOptions, required: true },
+          { name: 'verificationMethod', label: 'Cách xác minh danh tính', type: 'select', options: RESET_METHODS, required: true },
+          { name: 'note', label: 'Chi tiết xác minh', type: 'textarea', required: true, helperText: 'Ví dụ: đối chiếu CCCD tại phòng HR lúc 09:30; hoặc quản lý Nguyễn Văn A xác nhận.' },
+        ]}
+        initial={{ verificationMethod: 'IN_PERSON' }}
+        submitLabel="Gửi đề nghị cho Admin"
+        onClose={() => setResetOpen(false)}
+        onSubmit={async (v) => {
+          await adminApi.createPasswordResetRequest({ employeeId: Number(v.employeeId), verificationMethod: v.verificationMethod, note: v.note.trim() });
+          resets.reload();
         }}
       />
 
@@ -363,6 +417,8 @@ export function AccountsPage() {
       <PromptDialog
         isOpen={Boolean(prompt)}
         title={prompt?.title}
+        label={prompt?.label}
+        required={prompt?.required ?? true}
         confirmLabel={prompt?.confirmLabel}
         confirmVariant={prompt?.variant}
         onClose={() => setPrompt(null)}
