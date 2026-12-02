@@ -49,7 +49,7 @@ Thứ tự trong bảng là thứ tự ưu tiên. Cột "Phụ trách" ghi ngư�
 | US-08 | Phân quyền theo 4 role và phạm vi own/team/company | EP-02 | Must | 8 | S2→S3 | Gia Hân | FR-02, PM-02, PM-03, PM-15 | Done |
 | US-09 | Grant lương VIEW/PREPARE/APPROVE/LOCK | EP-02 | Must | 5 | S3 | Gia Hân | FR-32, BR-03, BR-04, PM-05…PM-08, PM-20 | Done |
 | US-10 | Admin quản trị tài khoản (tạo, khóa, đổi role) | EP-02 | Must | 5 | S3 | Gia Hân, Phương Ngân | FR-31, DEC-04, PM-19 | Done |
-| US-11 | Đổi mật khẩu, chính sách mật khẩu, làm mới phiên | EP-02 | Should | 5 | S3 | Gia Hân, Phương Ngân | NFR-01 | Done |
+| US-11 | Đổi mật khẩu, chính sách mật khẩu, làm mới phiên, tự đăng xuất sau 15 phút không thao tác, quên mật khẩu qua HR xác minh – Admin đặt lại | EP-02 | Should | 5 | S3 | Gia Hân, Phương Ngân | FR-01, FR-31, NFR-01, DEC-11, PM-24, PM-25 | Done |
 | US-12 | HR tạo/sửa hồ sơ nhân viên, tìm kiếm, lọc | EP-03 | Must | 5 | S2→S3 | Gia Hân, Lệ Hoa | FR-03, PM-11 | Done |
 | US-13 | Phòng ban, chức danh, quản lý trực tiếp | EP-03 | Must | 5 | S3 | Lệ Hoa, Gia Hân | FR-04 | Done |
 | US-14 | Hợp đồng, lương có hiệu lực, cảnh báo sắp hết hạn | EP-03 | Must | 8 | S2→S3 | Gia Hân, Lệ Hoa | FR-05, FR-25 | Done |
@@ -57,7 +57,7 @@ Thứ tự trong bảng là thứ tự ưu tiên. Cột "Phụ trách" ghi ngư�
 | US-16 | Hồ sơ thuế, bảo hiểm; mã hóa CCCD, số tài khoản | EP-03 | Must | 5 | S3 | Gia Hân, Phương Ngân | FR-33, NFR-01 | Done |
 | US-17 | Dữ liệu mẫu 100 nhân viên HNQ Media | EP-03 | Must | 3 | S3 | Lệ Hoa, Gia Hân | `company_profile.md` | Done |
 | US-18 | Nhân viên hiện QR cá nhân động trên điện thoại | EP-04 | Must | 5 | S3 | Gia Hân | FR-07, DEC-10 | Done |
-| US-19 | Máy quầy (KIOSK) quét QR và chụp ảnh minh chứng | EP-04 | Must | 13 | S3 | Gia Hân, Minh Hiếu | FR-07, BR-10, PM-21…PM-23 | Done |
+| US-19 | Máy quầy (KIOSK) quét QR và chụp ảnh minh chứng; ảnh lưu 3 tháng; HR hậu kiểm ngẫu nhiên | EP-04 | Must | 13 | S3 | Gia Hân, Minh Hiếu | FR-07, BR-10, DEC-11, PM-21…PM-23, PM-26, PM-27 | Done |
 | US-20 | Bảng công tính trễ/sớm theo lịch cá nhân | EP-04 | Must | 5 | S2→S3 | Gia Hân | FR-07, FR-29, BR-09 | Done |
 | US-21 | Điều chỉnh công có minh chứng, Manager duyệt | EP-04 | Must | 5 | S3 | Gia Hân, Minh Hiếu | FR-10 | Done |
 | US-22 | Lịch làm việc, ngày lễ, chốt công | EP-04 | Must | 6 | S3 | Gia Hân, Lệ Hoa | FR-29, FR-30, BR-23 | Done |
@@ -343,6 +343,33 @@ Feature: Mật khẩu và phiên
     Given người dùng đăng nhập trên hai máy
     When người dùng đổi mật khẩu trên máy thứ nhất
     Then token trên máy thứ hai không dùng được nữa
+
+  Scenario: Tự đăng xuất khi không thao tác
+    Given người dùng đang đăng nhập và không thao tác trong 14 phút
+    Then giao diện cảnh báo "Phiên làm việc sắp hết" và đếm ngược 60 giây
+    When người dùng vẫn không thao tác đến phút thứ 15
+    Then hệ thống đăng xuất, thu hồi token và trang đăng nhập nêu lý do không thao tác
+    But màn hình máy chấm công KIOSK không bị đăng xuất theo cách này
+
+  Scenario: Quên mật khẩu – HR xác minh, Admin đặt lại
+    Given nhân viên A quên mật khẩu và đến gặp HR
+    When HR đối chiếu giấy tờ và tạo đề nghị đặt lại mật khẩu cho A kèm ghi chú xác minh
+    Then đề nghị ở trạng thái PENDING và Admin nhận thông báo
+    When Admin xử lý đề nghị
+    Then hệ thống sinh mật khẩu tạm chỉ hiển thị một lần cho Admin
+    And A bị buộc đổi mật khẩu ở lần đăng nhập đầu và các phiên cũ bị thu hồi
+    And việc đặt lại được ghi nhật ký
+
+  Scenario Outline: Tách trách nhiệm khi đặt lại mật khẩu
+    When <người thực hiện> <hành động>
+    Then hệ thống trả <kết quả>
+
+    Examples:
+      | người thực hiện | hành động                                              | kết quả                       |
+      | Admin           | đặt lại trực tiếp mật khẩu tài khoản của nhân viên     | 422 RESET_REQUEST_REQUIRED    |
+      | HR              | đề nghị đặt lại mật khẩu cho chính mình                | 403 SELF_RESET_REQUEST        |
+      | HR              | tự xử lý đề nghị đặt lại mật khẩu                      | 403                           |
+      | Manager         | tạo đề nghị đặt lại mật khẩu                           | 403                           |
 ```
 
 ### EP-03 – Hồ sơ nhân sự và cơ cấu tổ chức
@@ -550,6 +577,31 @@ Feature: Chấm công tại quầy
 
   Scenario: Nhân viên gọi API của máy quầy
     When nhân viên A gọi API /kiosk/scan
+    Then hệ thống trả 403
+
+  Scenario: Ảnh minh chứng chỉ lưu 3 tháng
+    Given ảnh chấm công của A đã quá 3 tháng và công của A không ở trạng thái NEEDS_REVIEW
+    When job nền hằng đêm chạy
+    Then nội dung ảnh bị xóa nhưng bản ghi công của A vẫn còn
+    And xem ảnh đó trả 410 PHOTO_PURGED
+    And kết quả job được ghi vào nhật ký chạy job
+
+  Scenario: Không xóa ảnh còn cần cho nghiệp vụ
+    Given ảnh quá 3 tháng nhưng công đang NEEDS_REVIEW hoặc lượt đang nghi vấn chưa đóng trong đợt hậu kiểm
+    When job nền chạy
+    Then ảnh được giữ lại
+
+  Scenario: HR hậu kiểm ngẫu nhiên
+    Given HR tạo đợt hậu kiểm tuần trước với tỷ lệ 3%
+    Then hệ thống chọn ngẫu nhiên các lượt chấm QR còn ảnh, không gồm lượt của HR và không trùng đợt trước
+    When HR xem ảnh một lượt và đánh dấu "Nghi vấn" mà không ghi chú
+    Then hệ thống trả 422 NOTE_REQUIRED
+    When HR đánh dấu "Nghi vấn" kèm ghi chú
+    Then kết quả lưu người kiểm, thời điểm, ghi chú và không sửa lại được
+    And báo cáo hậu kiểm tăng số lượt nghi vấn
+
+  Scenario: Chỉ HR hậu kiểm
+    When Employee, Manager hoặc Admin gọi API hậu kiểm ảnh
     Then hệ thống trả 403
 ```
 

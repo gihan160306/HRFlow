@@ -1,20 +1,22 @@
 # HRFlow – OpenAPI 3 (hop dong API chinh thuc)
-# Nang cap len OpenAPI 3.1.0 (2026-11-29); dong bo voi backend (175 API).
+# Nang cap len OpenAPI 3.1.0 (2026-11-29); dong bo voi backend (185 API).
 openapi: 3.1.0
 info:
   title: HRFlow API – HNQ Media
-  version: 3.6.0
+  version: 3.7.0
   description: 'Hợp đồng API chính thức của HRFlow (chấm công tại quầy bằng QR cá nhân + ảnh minh chứng, nghỉ phép, OT, tính lương tự động). Bản 3.4.0: bỏ trạng thái CONFLICT_HOLD; Admin không ghi tham số payroll. Bản 3.5.0 (SRS 3.4, DEC-10): bỏ POST /attendance/check-in, /check-out, /qr/verify và GET /attendance/qr (QR do HR cấp cho điểm chấm công, mã ngắn); thêm GET /attendance/my-qr (QR cá nhân của nhân viên) và nhóm Kiosk (/kiosk/me, /kiosk/scan, /kiosk/punch) chỉ dành cho tài khoản thiết bị KIOSK; thêm role KIOSK cho tài khoản thiết bị.
 
 
     Bản 3.6.0 (OpenAPI 3.1.0): chuyển sang đặc tả 3.1; thêm `POST /leave-balances/adjust` (điều chỉnh quỹ phép theo nhân viên + năm, tự tạo quỹ cho nhân viên mới), `PATCH /allowance-types/{id}`, `GET /contracts/{id}/document`; các API xuất báo cáo/bảng lương trả file Excel `.xlsx` (tham số `format=csv` để lấy CSV rút gọn); mật khẩu tạm buộc đổi trước khi dùng API khác (403 `PASSWORD_CHANGE_REQUIRED`); đăng nhập sai quá nhiều từ một IP trả 429 `TOO_MANY_ATTEMPTS`; thêm mã lỗi `OT_OVERLAP`, `NEGATIVE_BALANCE`, `ALREADY_WORKED`, `SEGREGATION_OF_DUTIES`, `INDEFINITE_REQUIRED`, `PROBATION_TOO_LONG`, `CONTRACT_TOO_LONG`.
 
 
+    Bản 3.7.0 (SRS 3.6, DEC-11): thêm hậu kiểm ảnh chấm công của HR (`/attendance/photo-reviews…`, 6 thao tác), đề nghị đặt lại mật khẩu HR xác minh – Admin thực hiện (`/password-reset-requests…`, 4 thao tác), `410 PHOTO_PURGED` khi xem ảnh quá 3 tháng, cờ `photoInPurged`/`photoOutPurged`; `POST /accounts/{id}/reset-password` chỉ còn cho tài khoản không gắn nhân viên.
+
     **Quy ước chung** (xem docs/CONVENTIONS.md):
 
     - Base path `/api/v1`, JSON camelCase, enum UPPERCASE, ngày `YYYY-MM-DD`, thời điểm ISO-8601 UTC, tiền là số VND.
 
-    - Xác thực: `Authorization: Bearer <JWT>` (lấy từ `POST /auth/login`, hết hạn sau 60 phút; riêng tài khoản thiết bị KIOSK của máy chấm công tại quầy hết hạn sau tối đa 12 giờ và chỉ gọi được nhóm `/kiosk/**` – gọi API khác → 403, người dùng gọi `/kiosk/**` → 403).
+    - Xác thực: `Authorization: Bearer <JWT>` (lấy từ `POST /auth/login`, hết hạn sau 60 phút (giao diện tự đăng xuất sau 15 phút không thao tác); riêng tài khoản thiết bị KIOSK của máy chấm công tại quầy hết hạn sau tối đa 12 giờ và chỉ gọi được nhóm `/kiosk/**` – gọi API khác → 403, người dùng gọi `/kiosk/**` → 403).
 
     - Lỗi thống nhất `ApiError {code, message, details[{field,message}], timestamp}` theo DEC-01: 401 chưa đăng nhập/token hỏng · 403 không có role/grant hoặc tự duyệt · 404 không tồn tại hoặc ngoài phạm vi dữ liệu · 409 sai trạng thái/kỳ đã chốt/xung đột cập nhật · 422 dữ liệu không hợp lệ.
 
@@ -398,6 +400,185 @@ paths:
                 $ref: '#/components/schemas/ApiError'
       summary: Từ chối đề nghị cấp tài khoản
       description: '**Quyền / quy tắc:** ADMIN, bắt buộc lý do.'
+  /api/v1/password-reset-requests:
+    get:
+      tags:
+      - Accounts & Grants
+      operationId: passwordResetRequests_get_password_reset_requests
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PasswordResetRequestResponse'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Danh sách đề nghị đặt lại mật khẩu
+      description: '**Quyền / quy tắc:** ADMIN, HR.'
+    post:
+      tags:
+      - Accounts & Grants
+      operationId: createPasswordResetRequest_post_password_reset_requests
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestCreate'
+        required: true
+      responses:
+        '201':
+          description: Đã tạo đề nghị
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetRequestResponse'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Sai trạng thái nghiệp vụ, kỳ đã chốt/khóa (PERIOD_FROZEN/PERIOD_LOCKED) hoặc xung đột cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu không hợp lệ – details liệt kê từng trường
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: HR xác minh danh tính và đề nghị Admin đặt lại mật khẩu cho nhân viên
+      description: '**Quyền / quy tắc:** chỉ HR; không tự đề nghị cho chính mình (403 SELF_RESET_REQUEST). Mỗi tài khoản một đề nghị đang chờ (409 DUPLICATE_RESOURCE). 422 ACCOUNT_NOT_FOUND nếu nhân viên chưa có tài khoản. Audit CREATE_PASSWORD_RESET_REQUEST; thông báo cho Admin.'
+  /api/v1/password-reset-requests/{id}/process:
+    post:
+      tags:
+      - Accounts & Grants
+      operationId: processPasswordResetRequest_post_password_reset_requests_id_process
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestProcess'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetProcessResult'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tồn tại hoặc ngoài phạm vi dữ liệu của bạn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Sai trạng thái nghiệp vụ, kỳ đã chốt/khóa (PERIOD_FROZEN/PERIOD_LOCKED) hoặc xung đột cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Admin đặt lại mật khẩu theo đề nghị đã xác minh
+      description: '**Quyền / quy tắc:** chỉ ADMIN. Sinh mật khẩu tạm (trả một lần, không gửi email), buộc đổi ngay, thu hồi mọi phiên cũ, audit RESET_PASSWORD, thông báo cho HR đề nghị. 409 INVALID_STATE nếu đề nghị đã xử lý.'
+  /api/v1/password-reset-requests/{id}/reject:
+    post:
+      tags:
+      - Accounts & Grants
+      operationId: rejectPasswordResetRequest_post_password_reset_requests_id_reject
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PasswordResetRequestResponse'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tồn tại hoặc ngoài phạm vi dữ liệu của bạn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Sai trạng thái nghiệp vụ, kỳ đã chốt/khóa (PERIOD_FROZEN/PERIOD_LOCKED) hoặc xung đột cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu không hợp lệ – details liệt kê từng trường
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Admin từ chối đề nghị đặt lại mật khẩu
+      description: '**Quyền / quy tắc:** chỉ ADMIN; lý do bắt buộc. Thông báo cho HR đề nghị.'
   /api/v1/accounts:
     get:
       tags:
@@ -581,8 +762,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
-      summary: Đặt lại mật khẩu tạm
-      description: '**Quyền / quy tắc:** ADMIN. Thu hồi phiên cũ.'
+      summary: Đặt lại mật khẩu tạm (chỉ tài khoản không gắn nhân viên)
+      description: '**Quyền / quy tắc:** ADMIN. Chỉ cho tài khoản không gắn hồ sơ nhân viên (Admin kỹ thuật, máy chấm công KIOSK); tài khoản nhân viên phải đi theo POST /password-reset-requests do HR xác minh (422 RESET_REQUEST_REQUIRED). Thu hồi phiên cũ.'
   /api/v1/accounts/{id}/role:
     patch:
       tags:
@@ -3614,8 +3795,289 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+        '410':
+          description: Ảnh đã quá thời hạn lưu (3 tháng) và đã bị xóa (PHOTO_PURGED)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
       summary: Ảnh minh chứng check-in/out do máy chấm công tại quầy chụp
-      description: '**Quyền / quy tắc:** own (Employee), own/team (Manager), company theo nhiệm vụ (HR); Admin và KIOSK → 403; bản ghi ngoài phạm vi → 404. Mỗi lượt xem được audit (VIEW_ATTENDANCE_PHOTO).'
+      description: '**Quyền / quy tắc:** own (Employee), own/team (Manager), company theo nhiệm vụ (HR); Admin và KIOSK → 403; bản ghi ngoài phạm vi → 404. Mỗi lượt xem được audit (VIEW_ATTENDANCE_PHOTO). Ảnh chỉ lưu 3 tháng (ATTENDANCE_PHOTO_RETENTION_MONTHS): quá hạn nội dung bị xóa → 410 PHOTO_PURGED.'
+  /api/v1/attendance/photo-reviews:
+    get:
+      tags:
+      - Attendance
+      operationId: photoReviews_get_attendance_photo_reviews
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PhotoReviewBatch'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Danh sách đợt hậu kiểm ảnh minh chứng
+      description: '**Quyền / quy tắc:** chỉ HR (Employee/Manager/Admin/KIOSK → 403). Mới nhất trước, tối đa 200 đợt.'
+    post:
+      tags:
+      - Attendance
+      operationId: createPhotoReview_post_attendance_photo_reviews
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoReviewCreate'
+        required: true
+      responses:
+        '201':
+          description: Đã tạo đợt và lấy mẫu
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoReviewDetail'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu không hợp lệ – details liệt kê từng trường
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: 'Tạo đợt hậu kiểm: lấy mẫu ngẫu nhiên các lượt chấm còn ảnh'
+      description: '**Quyền / quy tắc:** chỉ HR. Chọn ngẫu nhiên percent% (làm tròn lên, tối thiểu 1) lượt chấm QR còn ảnh trong khoảng ngày (≤ 93 ngày, không quá hôm nay), chưa thuộc đợt hậu kiểm nào, không gồm lượt của người tạo. 422 NO_PHOTO_TO_REVIEW khi không có lượt nào. Audit PHOTO_REVIEW_CREATE.'
+  /api/v1/attendance/photo-reviews/report:
+    get:
+      tags:
+      - Attendance
+      operationId: photoReviewReport_get_attendance_photo_reviews_report
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoReviewReport'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu không hợp lệ – details liệt kê từng trường
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Báo cáo hậu kiểm ảnh theo khoảng ngày tạo đợt
+      description: '**Quyền / quy tắc:** chỉ HR. Mặc định 90 ngày gần nhất. Trả tổng hợp (số đợt, lượt lấy mẫu, đã kiểm, chờ, đạt, nghi vấn, nghi vấn chưa xử lý, tỷ lệ nghi vấn), thống kê theo người kiểm, danh sách đợt và các lượt nghi vấn.'
+  /api/v1/attendance/photo-reviews/{id}:
+    get:
+      tags:
+      - Attendance
+      operationId: photoReview_get_attendance_photo_reviews_id
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoReviewDetail'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tồn tại hoặc ngoài phạm vi dữ liệu của bạn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Chi tiết một đợt hậu kiểm và các lượt được lấy mẫu
+      description: '**Quyền / quy tắc:** chỉ HR. Xem ảnh từng lượt qua GET /attendance/{attendanceId}/photo (có audit).'
+  /api/v1/attendance/photo-reviews/{id}/items/{itemId}/decision:
+    post:
+      tags:
+      - Attendance
+      operationId: decidePhotoReviewItem_post_attendance_photo_reviews_id_items_item_id_decision
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoReviewDecision'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoReviewDetail'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tồn tại hoặc ngoài phạm vi dữ liệu của bạn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Sai trạng thái nghiệp vụ, kỳ đã chốt/khóa (PERIOD_FROZEN/PERIOD_LOCKED) hoặc xung đột cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu không hợp lệ – details liệt kê từng trường
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: 'Ghi kết quả hậu kiểm một lượt: PASSED hoặc SUSPICIOUS'
+      description: '**Quyền / quy tắc:** chỉ HR; không tự hậu kiểm lượt của mình (403 SELF_REVIEW). SUSPICIOUS bắt buộc ghi chú (422 NOTE_REQUIRED). Mỗi lượt chỉ ghi một lần (409 INVALID_STATE). Lưu người kiểm, thời điểm, ghi chú; khi hết lượt chờ thì đợt hoàn thành. Audit PHOTO_REVIEW_DECISION.'
+  /api/v1/attendance/photo-reviews/{id}/items/{itemId}/resolve:
+    post:
+      tags:
+      - Attendance
+      operationId: resolvePhotoReviewItem_post_attendance_photo_reviews_id_items_item_id_resolve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PhotoReviewResolve'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PhotoReviewDetail'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Không đủ role/grant, hoặc tự phê duyệt (SELF_APPROVAL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tồn tại hoặc ngoài phạm vi dữ liệu của bạn
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: Sai trạng thái nghiệp vụ, kỳ đã chốt/khóa (PERIOD_FROZEN/PERIOD_LOCKED) hoặc xung đột cập nhật
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '422':
+          description: Dữ liệu không hợp lệ – details liệt kê từng trường
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Đóng một nghi vấn đã xác minh (ghi kết luận xử lý)
+      description: '**Quyền / quy tắc:** chỉ HR. Chỉ đóng được lượt SUSPICIOUS chưa đóng (409 INVALID_STATE); kết luận bắt buộc. Nghi vấn chưa đóng thì ảnh chưa bị xóa theo thời hạn lưu. Audit PHOTO_REVIEW_RESOLVE.'
   /api/v1/leave-balances:
     get:
       tags:
@@ -10004,6 +10466,12 @@ components:
           type: boolean
         hasCheckOutPhoto:
           type: boolean
+        photoInPurged:
+          type: boolean
+          description: Ảnh check-in đã bị xóa do quá thời hạn lưu 3 tháng
+        photoOutPurged:
+          type: boolean
+          description: Ảnh check-out đã bị xóa do quá thời hạn lưu 3 tháng
         qrVerifiedIn:
           type: boolean
         qrVerifiedOut:
@@ -11093,6 +11561,272 @@ components:
         decisionRef:
           type: string
           minLength: 1
+    PhotoReviewCreate:
+      type: object
+      properties:
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+        percent:
+          type: number
+          description: Tỷ lệ lấy mẫu % (0 < percent ≤ 100); khuyến nghị 2–5% mỗi tuần
+        note:
+          type: string
+      required:
+      - fromDate
+      - toDate
+      - percent
+    PhotoReviewDecision:
+      type: object
+      properties:
+        result:
+          type: string
+          enum:
+          - PASSED
+          - SUSPICIOUS
+        note:
+          type: string
+          description: Bắt buộc khi SUSPICIOUS
+      required:
+      - result
+    PhotoReviewResolve:
+      type: object
+      properties:
+        note:
+          type: string
+          description: Kết luận xử lý nghi vấn
+      required:
+      - note
+    PhotoReviewBatch:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+        samplePercent:
+          type: number
+        populationSize:
+          type: integer
+        sampleSize:
+          type: integer
+        note:
+          type: string
+        createdByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        pendingCount:
+          type: integer
+        passedCount:
+          type: integer
+        suspiciousCount:
+          type: integer
+        openSuspiciousCount:
+          type: integer
+    PhotoReviewItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        batchId:
+          type: integer
+          format: int64
+        attendanceId:
+          type: integer
+          format: int64
+        workDate:
+          type: string
+          format: date
+        employeeId:
+          type: integer
+          format: int64
+        employeeCode:
+          type: string
+        employeeName:
+          type: string
+        checkInAt:
+          type: string
+          format: date-time
+        checkOutAt:
+          type: string
+          format: date-time
+        checkInPoint:
+          type: string
+        checkOutPoint:
+          type: string
+        hasCheckInPhoto:
+          type: boolean
+          description: Còn ảnh check-in (chưa bị xóa)
+        hasCheckOutPhoto:
+          type: boolean
+        result:
+          type: string
+          enum:
+          - PENDING
+          - PASSED
+          - SUSPICIOUS
+        note:
+          type: string
+        reviewedByName:
+          type: string
+        reviewedAt:
+          type: string
+          format: date-time
+        resolvedAt:
+          type: string
+          format: date-time
+        resolutionNote:
+          type: string
+        resolvedByName:
+          type: string
+    PhotoReviewDetail:
+      allOf:
+      - $ref: '#/components/schemas/PhotoReviewBatch'
+      - type: object
+        properties:
+          items:
+            type: array
+            items:
+              $ref: '#/components/schemas/PhotoReviewItem'
+    PhotoReviewReport:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        batchCount:
+          type: integer
+          description: Số đợt trong khoảng
+        batches:
+          type: array
+          description: Danh sách các đợt trong khoảng
+          items:
+            $ref: '#/components/schemas/PhotoReviewBatch'
+        sampled:
+          type: integer
+        reviewed:
+          type: integer
+        pending:
+          type: integer
+        passed:
+          type: integer
+        suspicious:
+          type: integer
+        openSuspicious:
+          type: integer
+        suspiciousRate:
+          type: number
+          description: Tỷ lệ nghi vấn (%) trên số lượt đã kiểm
+        byReviewer:
+          type: array
+          items:
+            type: object
+            properties:
+              reviewerName:
+                type: string
+              reviewed:
+                type: integer
+              passed:
+                type: integer
+              suspicious:
+                type: integer
+        suspiciousItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/PhotoReviewItem'
+    PasswordResetRequestCreate:
+      type: object
+      properties:
+        employeeId:
+          type: integer
+          format: int64
+        verificationMethod:
+          type: string
+          enum:
+          - IN_PERSON
+          - PHONE_CALLBACK
+          - MANAGER_CONFIRMED
+        note:
+          type: string
+          description: Chi tiết đã xác minh danh tính thế nào
+      required:
+      - employeeId
+      - verificationMethod
+      - note
+    PasswordResetRequestProcess:
+      type: object
+      properties:
+        note:
+          type: string
+    PasswordResetRequestResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        accountId:
+          type: integer
+          format: int64
+        accountEmail:
+          type: string
+        employeeId:
+          type: integer
+          format: int64
+        employeeCode:
+          type: string
+        employeeName:
+          type: string
+        verificationMethod:
+          type: string
+          enum:
+          - IN_PERSON
+          - PHONE_CALLBACK
+          - MANAGER_CONFIRMED
+        note:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - DONE
+          - REJECTED
+        requestedByName:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        processedByName:
+          type: string
+        processedAt:
+          type: string
+          format: date-time
+        processNote:
+          type: string
+    PasswordResetProcessResult:
+      type: object
+      properties:
+        request:
+          $ref: '#/components/schemas/PasswordResetRequestResponse'
+        temporaryPassword:
+          type: string
+          description: Mật khẩu tạm, chỉ trả một lần cho Admin; người dùng bắt buộc đổi khi đăng nhập
   securitySchemes:
     bearerAuth:
       type: http

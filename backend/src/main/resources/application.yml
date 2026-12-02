@@ -60,6 +60,8 @@ hrflow:
     # Quet lai trong khoang nay sau check-in khong tao check-out (phut).
     min-checkout-gap-minutes: ${ATTENDANCE_MIN_CHECKOUT_GAP_MINUTES:30}
     photo-max-kb: ${ATTENDANCE_PHOTO_MAX_KB:200}
+    # Thoi han luu anh minh chung (thang): qua han thi xoa noi dung anh, giu ban ghi cong. 0 = khong tu xoa.
+    photo-retention-months: ${ATTENDANCE_PHOTO_RETENTION_MONTHS:3}
 
 # Tài liệu API (Swagger UI, /v3/api-docs): mặc định TẮT; bật khi phát triển bằng API_DOCS_ENABLED=true.
 springdoc:

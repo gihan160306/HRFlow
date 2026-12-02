@@ -50,6 +50,10 @@
 | Q-32 | 29/11 | Xuất file | CSV mở bằng Excel bị lỗi font tiếng Việt? | Xuất file `.xlsx` thật; CSV thêm BOM | Gia Hân | `fb76e54` |
 | Q-33 | 29/11 | Bảo mật | Giới hạn đăng nhập theo IP có bị vượt bằng header giả không? | Chỉ tin header từ proxy tin cậy (`HRFLOW_TRUSTED_PROXIES`), cổng backend chỉ mở trên `127.0.0.1` | Gia Hân | `df51d5f`; NFR-01 |
 | Q-34 | 29/11 | Kiểm thử | Môn yêu cầu những loại kiểm thử nào, dự án đã đủ chưa? | Có đủ unit test (JUnit), kiểm thử API và luồng (bộ hồi quy Python), kiểm thử giao diện tự động (Playwright) và đo độ phủ (JaCoCo) | Gia Hân | `docs/test_report_final_2026-11-29.md` |
+| Q-35 | 02/12 | Dữ liệu | Ảnh chấm công của nhiều nhân viên chiếm dung lượng thì xử lý thế nào? | Ảnh chỉ lưu 3 tháng (`ATTENDANCE_PHOTO_RETENTION_MONTHS`); job hằng đêm xóa nội dung ảnh quá hạn, giữ bản ghi công; không xóa ảnh của công `NEEDS_REVIEW` hoặc nghi vấn chưa đóng. Hướng mở rộng: object storage (MinIO/S3), cảnh báo dung lượng | Gia Hân | DEC-11; V30; `AttendancePhotoRetention` |
+| Q-36 | 02/12 | Chống gian lận | Ai kiểm tra ảnh minh chứng, nếu người khác chấm hộ thì sao? | Không duyệt từng ảnh. HR hậu kiểm ngẫu nhiên theo % (khuyến nghị 2–5% mỗi tuần), ghi Đạt/Nghi vấn từng lượt, có lịch sử và báo cáo; QR động và ảnh chỉ làm khó và truy vết, không ngăn tuyệt đối. Không nhận diện khuôn mặt | Gia Hân | DEC-11; FR-07 |
+| Q-37 | 02/12 | Bảo mật | Có cần giảm thời gian đăng xuất không? | Giao diện tự đăng xuất sau 15 phút không thao tác (cảnh báo 60 giây trước, cấu hình `VITE_IDLE_TIMEOUT_MINUTES`); token vẫn hết hạn tuyệt đối 60 phút; không áp dụng cho máy chấm công KIOSK | Gia Hân | DEC-11; NFR-01 |
+| Q-38 | 02/12 | Tài khoản | Nhân viên quên mật khẩu thì xử lý thế nào? | Gặp HR để xác minh danh tính, HR tạo đề nghị, Admin đặt lại: mật khẩu tạm chỉ hiển thị cho Admin, buộc đổi ngay, thu hồi phiên cũ, có nhật ký. Admin không đặt lại trực tiếp tài khoản nhân viên (tách người xác minh và người thực thi). Hướng mở rộng: quên mật khẩu qua email | Gia Hân | DEC-11; FR-31 |
 
 ## 3. Câu hỏi xin ý kiến giảng viên
 

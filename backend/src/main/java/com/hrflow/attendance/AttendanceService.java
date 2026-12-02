@@ -37,6 +37,7 @@ public class AttendanceService {
                    a.check_in_at, a.check_out_at, pi.name AS check_in_point, po.name AS check_out_point,
                    ki.email AS check_in_kiosk, ko.email AS check_out_kiosk,
                    (a.check_in_photo_id IS NOT NULL) AS has_check_in_photo, (a.check_out_photo_id IS NOT NULL) AS has_check_out_photo,
+                   (phi.purged_at IS NOT NULL) AS photo_in_purged, (pho.purged_at IS NOT NULL) AS photo_out_purged,
                    (a.check_in_nonce IS NOT NULL) AS qr_verified_in, (a.check_out_nonce IS NOT NULL) AS qr_verified_out,
                    a.method, a.scheduled_minutes, a.worked_minutes, a.late_minutes, a.early_minutes,
                    CASE WHEN a.status = 'VALID' AND a.work_date < current_date AND (a.check_in_at IS NULL OR a.check_out_at IS NULL)
@@ -48,6 +49,7 @@ public class AttendanceService {
             LEFT JOIN attendance_point pi ON pi.id = a.check_in_point_id LEFT JOIN attendance_point po ON po.id = a.check_out_point_id
             LEFT JOIN user_account ki ON ki.id = a.check_in_kiosk_id LEFT JOIN user_account ko ON ko.id = a.check_out_kiosk_id
             LEFT JOIN user_account ca ON ca.id = a.confirmed_by LEFT JOIN employee ce ON ce.id = ca.employee_id
+            LEFT JOIN attendance_photo phi ON phi.id = a.check_in_photo_id LEFT JOIN attendance_photo pho ON pho.id = a.check_out_photo_id
             """;
 
     private final JdbcTemplate jdbc;
@@ -445,7 +447,12 @@ public class AttendanceService {
         if (photoId == null) {
             throw new ResourceNotFoundException("Không có ảnh minh chứng");
         }
-        Map<String, Object> p = jdbc.queryForMap("SELECT content, mime_type FROM attendance_photo WHERE id = ?", photoId);
+        Map<String, Object> p = jdbc.queryForMap("SELECT content, mime_type, purged_at FROM attendance_photo WHERE id = ?", photoId);
+        if (p.get("purged_at") != null) {
+            // Quá thời hạn lưu (AttendancePhotoRetention): nội dung ảnh đã bị xóa.
+            throw new BusinessException(org.springframework.http.HttpStatus.GONE, "PHOTO_PURGED",
+                    "Ảnh minh chứng đã quá thời hạn lưu trữ và đã bị xóa");
+        }
         audit.success("VIEW_ATTENDANCE_PHOTO", "attendance_record", id, kind, null, null);
         return p;
     }

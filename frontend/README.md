@@ -59,18 +59,19 @@ Muốn trỏ dev server tới backend ở cổng khác: `VITE_PROXY_TARGET=http:
 
 | Trang | Endpoint chính |
 |---|---|
-| Đăng nhập, đổi mật khẩu (bắt buộc khi `mustChangePassword`), đăng xuất | `/auth/login`, `/auth/me`, `/auth/change-password`, `/auth/logout` |
+| Đăng nhập, đổi mật khẩu (bắt buộc khi `mustChangePassword`), đăng xuất; tự đăng xuất sau 15 phút không thao tác (`VITE_IDLE_TIMEOUT_MINUTES`, không áp dụng cho `/kiosk`) | `/auth/login`, `/auth/me`, `/auth/change-password`, `/auth/logout` |
 | Tổng quan, thông báo | `/dashboard/summary`, `/notifications` |
 | Nhân viên (danh sách phân trang, chi tiết, tạo/sửa, onboarding, nghỉ việc, hồ sơ của tôi) | `/employees`, `/employees/options`, `/me/profile` |
 | Phòng ban | `/departments`, `/job-titles` |
 | Hợp đồng (tạo, gia hạn, chấm dứt) | `/contracts` |
-| Chấm công tại quầy: hiện QR cá nhân (đổi mỗi 15 giây) để máy quầy quét, bảng công, ảnh minh chứng, điều chỉnh công, xác nhận công, điểm chấm công (HR) | `/attendance/my-qr`, `/attendance/*`, `/attendance-points` |
+| Chấm công tại quầy: hiện QR cá nhân (đổi mỗi 15 giây) để máy quầy quét, bảng công, ảnh minh chứng (lưu 3 tháng), điều chỉnh công, xác nhận công, điểm chấm công (HR) | `/attendance/my-qr`, `/attendance/*`, `/attendance-points` |
+| Hậu kiểm ảnh chấm công (HR, trang `/attendance/photo-review`): tạo đợt lấy mẫu ngẫu nhiên theo %, xem ảnh, ghi Đạt/Nghi vấn, đóng nghi vấn, báo cáo hậu kiểm | `/attendance/photo-reviews/*` |
 | Máy chấm công tại quầy (tài khoản `KIOSK`, trang `/kiosk` toàn màn hình): camera quét QR → chụp ảnh → ghi công | `/kiosk/me`, `/kiosk/scan`, `/kiosk/punch` |
 | Nghỉ phép (xem trước, nháp/gửi, hủy, yêu cầu hủy, duyệt/từ chối) | `/leave-requests/*`, `/leave-balances/me` |
 | Tăng ca (lập/công bố/đóng lịch, đăng ký, duyệt) | `/ot-schedules`, `/ot-registrations` |
 | Kỳ lương (tạo, kiểm tra đầu vào, chốt công, tính, đối soát, duyệt, khóa, chi trả, xuất Excel .xlsx/CSV, nhật ký) | `/payroll/periods/*` |
 | Phiếu lương cá nhân (xem/tải PDF) | `/payslips/me`, `/payslips/{id}/pdf` |
-| Tài khoản & phân quyền: tạo/khóa/mở khóa/đặt lại mật khẩu/đổi vai trò, đề nghị cấp tài khoản (HR gửi, Admin xử lý), cấp/thu hồi quyền payroll | `/accounts`, `/account-requests`, `/grants` |
+| Tài khoản & phân quyền: tạo/khóa/mở khóa/đổi vai trò, đề nghị cấp tài khoản (HR gửi, Admin xử lý), **quên mật khẩu: HR xác minh danh tính và đề nghị, Admin đặt lại** (tài khoản không gắn nhân viên Admin đặt lại trực tiếp), cấp/thu hồi quyền payroll | `/accounts`, `/account-requests`, `/password-reset-requests`, `/grants` |
 | Tuyến duyệt, khai báo người duyệt vắng mặt | `/approval-routes`, `/approver-unavailability` |
 | Hồ sơ có hiệu lực của nhân viên (HR): lương, phụ cấp, điều chuyển, người phụ thuộc, bảo hiểm, thuế TNCN, lịch làm việc | `/employees/{id}/salaries` … `/schedules` |
 | Thu nhập khác (thưởng, khấu trừ, hoàn ứng) và doanh thu Sales | `/income-items`, `/sales-revenues` |

@@ -246,6 +246,8 @@ Theo cấu hình HRFlow hiện tại, các biến cần chú ý gồm:
 | `BACKEND_BIND` (tùy chọn) | Địa chỉ mở cổng backend, mặc định `127.0.0.1` (chỉ máy này) |
 | `HRFLOW_TRUSTED_PROXIES` (tùy chọn) | Proxy tin cậy để đọc IP thật cho giới hạn đăng nhập sai theo IP |
 | `API_DOCS_ENABLED` (tùy chọn) | Đặt `true` để bật Swagger UI |
+| `ATTENDANCE_PHOTO_RETENTION_MONTHS` (tùy chọn) | Số tháng lưu ảnh minh chứng chấm công, mặc định 3; quá hạn tự xóa nội dung ảnh, giữ bản ghi công; `0` = không tự xóa |
+| `VITE_IDLE_TIMEOUT_MINUTES` (tùy chọn) | Số phút không thao tác thì giao diện tự đăng xuất, mặc định 15, `0` = tắt; nhúng lúc build nên đổi phải `docker compose up -d --build` |
 
 Tên biến phải khớp chính xác với cách khai báo trong `docker-compose.yml` và `application.yml`.
 

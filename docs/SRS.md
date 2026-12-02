@@ -6,9 +6,9 @@
 |---|---|
 | Tên dự án | HRFlow – Enterprise Human Resource & Automated Payroll System |
 | Doanh nghiệp mô phỏng | HNQ Media – doanh nghiệp truyền thông và tiếp thị số |
-| Phiên bản tài liệu | 3.5 – Đồng bộ với tài liệu quản lý dự án (`docs/quan_ly_du_an/`); nội dung yêu cầu giữ nguyên bản 3.4 (chấm công tại quầy – DEC-10) |
+| Phiên bản tài liệu | 3.6 – Bổ sung thời hạn lưu ảnh minh chứng 3 tháng, hậu kiểm ảnh của HR, tự đăng xuất sau 15 phút không thao tác và quy trình quên mật khẩu HR xác minh – Admin thực hiện (DEC-11); các nội dung khác giữ nguyên bản 3.5 |
 | Trạng thái | ĐÃ CHỐT – đồng bộ với `company_profile.md`, `permission_matrix.md`, `payroll_rules.md`; mã FR liền mạch FR-01…FR-33; các giả định mô phỏng/ngoài MVP được ghi rõ tại Mục 11 |
-| Ngày cập nhật | 30/11/2026 |
+| Ngày cập nhật | 02/12/2026 |
 | Ngôn ngữ | Tiếng Việt; tên trạng thái, role và mã yêu cầu giữ bằng tiếng Anh khi cần |
 | Nhóm thực hiện | Hồ Thị Gia Hân (trưởng nhóm, Product Owner); Đặng Minh Hiếu; Trần Thị Lệ Hoa; Nguyễn Hoàng Phương Ngân; Hồ Vinh Quan (rời nhóm khoảng giữa tháng 11/2026) |
 
@@ -28,6 +28,7 @@
 | 3.3 | 13/11/2026 | Nhóm dự án | Đồng bộ với baseline đã chốt: bỏ trạng thái `CONFLICT_HOLD` (kỳ có lương Director giữ `CALCULATED`, chặn `APPROVE` theo OPEN-05); FR-07 MVP là chấm công cơ bản, QR động + ảnh minh chứng về nhóm mở rộng; chỉ HR cấp QR; sửa DEC-02, DEC-09, BR-10, BR-21, SIM-03 |
 | 3.4 | 21/11/2026 | Nhóm dự án | Change request chấm công (DEC-10): thay luồng "điện thoại quét QR của điểm chấm công + tự chụp ảnh" bằng luồng **máy chấm công tại quầy** – nhân viên hiển thị QR cá nhân động trên điện thoại, máy quầy (camera) quét mã rồi chụp ảnh minh chứng ngay tại quầy, hệ thống ghi công. Chấm công tại quầy là phương thức chính thức của MVP; bổ sung tài khoản thiết bị `KIOSK` (không phải role nền tảng thứ năm); bỏ chức năng HR cấp QR cho điểm chấm công và mã ngắn; viết lại FR-07; sửa Mục 1.4, 2.3, 2.4, 2.6, 2.7, 4.1, 4.4, NFR-01, BR-10, Mục 8, 9.2, 10, 11, 12; thêm PM-21…PM-23 |
 | 3.5 | 30/11/2026 | Hồ Thị Gia Hân | Không đổi yêu cầu. Bổ sung tham chiếu tới tài liệu quản lý dự án: Product Backlog (User Story + Gherkin, ánh xạ FR → US), kế hoạch 3 sprint, bảng Kanban, Q&A log, PCL, AI Audit Log (Mục 1.5, 11.1, 12.3, 12.5); ghi nhận thay đổi nhân sự nhóm; cập nhật UR-24, UR-26 trong ma trận truy vết |
+| 3.6 | 02/12/2026 | Nhóm dự án | Change request DEC-11: (1) ảnh minh chứng chấm công chỉ lưu **3 tháng**, quá hạn tự xóa nội dung ảnh nhưng giữ bản ghi công (FR-07); (2) **hậu kiểm ảnh** – HR lấy mẫu ngẫu nhiên theo tỷ lệ %, ghi Đạt/Nghi vấn từng lượt, có lịch sử và báo cáo (FR-07); (3) **tự đăng xuất sau 15 phút không thao tác** (FR-01, NFR-01); (4) **quên mật khẩu**: nhân viên gặp HR, HR xác minh danh tính và đề nghị, Admin đặt lại; Admin không đặt lại trực tiếp tài khoản nhân viên (FR-31). Cập nhật cơ sở dữ liệu (V30), OpenAPI, ma trận phân quyền |
 
 ## Mục lục
 
@@ -271,13 +272,13 @@ Mỗi FR có mã, mô tả, tác nhân, ưu tiên, tiền điều kiện, luồn
 | Ưu tiên | MVP |
 | Tiền điều kiện | Tài khoản đã khởi tạo, trạng thái cho phép đăng nhập |
 
-**Mô tả:** đăng nhập, đăng xuất, đổi mật khẩu theo chính sách (NFR-01). Tài khoản vô hiệu hóa hoặc nghỉ việc theo ngày hiệu lực không truy cập được.
+**Mô tả:** đăng nhập, đăng xuất, đổi mật khẩu theo chính sách (NFR-01). Tài khoản vô hiệu hóa hoặc nghỉ việc theo ngày hiệu lực không truy cập được. Phiên tự kết thúc khi người dùng **không thao tác quá 15 phút** (cấu hình; không áp dụng cho màn hình máy chấm công `KIOSK`). Quên mật khẩu: nhân viên gặp HR, HR xác minh danh tính và đề nghị, Admin đặt lại (FR-31).
 
-**Luồng chính:** (1) nhập thông tin xác thực; (2) kiểm tra thông tin, trạng thái và hiệu lực tài khoản; (3) tạo phiên/token, xác định role và grant còn hiệu lực; (4) giao diện hiển thị chức năng theo quyền; (5) đăng xuất kết thúc phiên.
+**Luồng chính:** (1) nhập thông tin xác thực; (2) kiểm tra thông tin, trạng thái và hiệu lực tài khoản; (3) tạo phiên/token, xác định role và grant còn hiệu lực; (4) giao diện hiển thị chức năng theo quyền; (5) đăng xuất kết thúc phiên; (6) không có thao tác chuột/bàn phím/cảm ứng trong 15 phút → giao diện cảnh báo 60 giây trước, rồi tự đăng xuất (thu hồi token ở máy chủ) và báo lý do ở trang đăng nhập.
 
 **Ngoại lệ:** sai thông tin → lỗi chung, không tiết lộ tài khoản có tồn tại; tài khoản bị khóa/hết hiệu lực → từ chối; token thiếu/hết hạn → `401`; vượt số lần đăng nhập sai → khóa tạm tài khoản và giới hạn theo IP (NFR-01), trả `429 TOO_MANY_ATTEMPTS` khi vượt giới hạn IP.
 
-**AC-FR-01:** đăng nhập sai không tạo phiên; tài khoản vô hiệu hóa không gọi được API bảo vệ (PM-18); API không token trả `401` (PM-01); đăng xuất vô hiệu phiên; mật khẩu không lưu dạng rõ; khóa tạm sau số lần sai cấu hình.
+**AC-FR-01:** đăng nhập sai không tạo phiên; tài khoản vô hiệu hóa không gọi được API bảo vệ (PM-18); API không token trả `401` (PM-01); đăng xuất vô hiệu phiên; mật khẩu không lưu dạng rõ; khóa tạm sau số lần sai cấu hình; sau 15 phút không thao tác phiên bị đăng xuất, token cũ không còn dùng được và trang đăng nhập nêu lý do.
 
 ## 3.3. FR-02 – Role, phạm vi dữ liệu và kiểm soát truy cập
 
@@ -401,6 +402,14 @@ Mỗi FR có mã, mô tả, tác nhân, ưu tiên, tiền điều kiện, luồn
 - Ảnh minh chứng **bắt buộc cho cả check-in và check-out**, do camera của máy quầy chụp tại thời điểm chấm công; dung lượng mục tiêu ≤ 200 KB (cấu hình), chỉ lưu dữ liệu cần thiết.
 - Ảnh là dữ liệu nhạy cảm (NFR-01): nhân viên xem ảnh của mình, Manager xem của team, HR xem theo nhiệm vụ; Admin và tài khoản `KIOSK` không xem lại được ảnh đã lưu; mỗi lượt xem ảnh có audit.
 - **Không nhận diện khuôn mặt/sinh trắc học**; QR + ảnh chỉ là bằng chứng hỗ trợ Manager/HR đối chiếu khi cần.
+- **Thời hạn lưu ảnh: 3 tháng** (cấu hình `ATTENDANCE_PHOTO_RETENTION_MONTHS`; `0` = không tự xóa). Job nền hằng đêm (00:20 giờ Việt Nam và một lần khi khởi động) xóa **nội dung ảnh** quá hạn, **giữ bản ghi công** và dòng ảnh (đánh dấu `purged_at`) để vẫn biết lượt đó từng có ảnh; kết quả ghi vào `job_run_log`. Không xóa ảnh của bản ghi công đang `NEEDS_REVIEW` và của lượt đang nằm trong đợt hậu kiểm ở trạng thái chờ kiểm hoặc nghi vấn chưa xử lý. Xem ảnh đã xóa → `410 PHOTO_PURGED`; giao diện ghi "Ảnh đã hết hạn lưu".
+
+**Hậu kiểm ảnh minh chứng (chỉ HR):**
+- HR tạo **đợt hậu kiểm** theo khoảng ngày (tối đa 93 ngày, không quá ngày hiện tại) và **tỷ lệ lấy mẫu %** (khuyến nghị 2–5% mỗi tuần). Hệ thống chọn **ngẫu nhiên** các lượt chấm QR còn ảnh (chưa quá thời hạn lưu), chưa thuộc đợt hậu kiểm nào; số mẫu làm tròn lên, tối thiểu 1; **không lấy lượt chấm của chính người tạo đợt**.
+- HR xem ảnh từng lượt (mỗi lượt xem có audit `VIEW_ATTENDANCE_PHOTO`) rồi ghi kết quả **Đạt** hoặc **Nghi vấn** (bắt buộc ghi chú khi nghi vấn). Mỗi lượt chỉ ghi kết quả một lần, lưu người kiểm, thời điểm và ghi chú; HR không tự hậu kiểm lượt của mình. Đợt hoàn thành khi không còn lượt chờ.
+- Nghi vấn là dấu hiệu để hỏi lại nhân viên/Manager, **không phải kết luận kỷ luật**; sau khi xác minh HR **đóng nghi vấn** kèm kết luận xử lý. Nghi vấn chưa đóng thì ảnh chưa bị xóa theo thời hạn lưu.
+- **Báo cáo hậu kiểm** theo khoảng ngày tạo đợt: số đợt, số lượt lấy mẫu, đã kiểm, chờ kiểm, đạt, nghi vấn, nghi vấn chưa xử lý, tỷ lệ nghi vấn; thống kê theo người kiểm; danh sách đợt và các lượt nghi vấn.
+- Mã lỗi: `422 NO_PHOTO_TO_REVIEW` (không có lượt nào để lấy mẫu), `422 NOTE_REQUIRED`, `403 SELF_REVIEW`, `409 INVALID_STATE` (lượt đã có kết quả/đã đóng).
 
 **Quy tắc máy quầy và tài khoản thiết bị `KIOSK`:**
 - Mỗi tài khoản `KIOSK` gắn đúng một điểm chấm công; điểm chấm công ghi vào bản ghi công lấy từ tài khoản này, không lấy từ dữ liệu client gửi.
@@ -429,6 +438,7 @@ Mỗi FR có mã, mô tả, tác nhân, ưu tiên, tiền điều kiện, luồn
 | QR đã dùng hoặc đang bị phiên quét khác giữ | `422 QR_USED` |
 | Phiên quét hết hạn trước khi gửi ảnh | `422 SCAN_EXPIRED`; quét lại |
 | Thiếu ảnh / ảnh sai định dạng / vượt dung lượng | `422 PHOTO_REQUIRED` / `PHOTO_INVALID` / `PHOTO_TOO_LARGE`; không ghi công |
+| Xem ảnh đã quá thời hạn lưu (3 tháng) | `410 PHOTO_PURGED` |
 | Quét lại quá sớm sau check-in | `409 TOO_SOON_TO_CHECK_OUT`; không ghi check-out |
 | Đã đủ check-in và check-out trong ngày | `409 ALREADY_CHECKED_OUT` |
 | Nhân viên không ở trạng thái được chấm công; điểm chấm công ngừng hoạt động | `409 INVALID_STATE` |
@@ -446,6 +456,8 @@ Mọi lượt quét bị từ chối được ghi audit (thiết bị, thời đ
 - Quét lại ngay sau check-in không tạo check-out.
 - Chỉ tài khoản `KIOSK` gọi được chức năng tại quầy (PM-22); tài khoản `KIOSK` không gọi được chức năng khác (PM-21); khóa tài khoản `KIOSK` thì máy quầy mất hiệu lực ngay.
 - Ảnh minh chứng không truy cập được ngoài phạm vi own/team/company; Admin không xem được.
+- Ảnh quá 3 tháng bị xóa nội dung nhưng bản ghi công còn nguyên; xem ảnh đã xóa trả `410 PHOTO_PURGED`; ảnh của công `NEEDS_REVIEW` hoặc nghi vấn chưa đóng không bị xóa.
+- Chỉ HR tạo đợt hậu kiểm và ghi kết quả; lượt lấy mẫu ngẫu nhiên, không trùng giữa các đợt, không gồm lượt của người tạo; nghi vấn bắt buộc ghi chú; kết quả không sửa lại được; mỗi lượt kiểm có người kiểm, thời điểm, ghi chú; báo cáo hậu kiểm khớp với số liệu các đợt.
 - Bảng công hiển thị giờ gốc, điểm chấm công, thời lượng, phút trễ/sớm, trạng thái, có ảnh minh chứng theo quyền.
 - Thiếu dữ liệu không thành 0 công (B04); trễ 10 phút không phạt, chỉ chênh công đã đối soát (B05).
 - Điều chỉnh có người, lý do, thời điểm, trước/sau.
@@ -941,13 +953,14 @@ Payable = Net_entitlement − Advance_recovery + Reimbursements
 | Ưu tiên | MVP |
 
 1. Admin khởi tạo tài khoản theo yêu cầu hợp lệ của HR (DEC-04); mật khẩu khởi tạo buộc đổi lần đầu.
-2. Admin khóa/mở tài khoản, đặt lại mật khẩu, gán/đổi **một role nền tảng** trong bốn role; mọi thay đổi có audit, lý do, người yêu cầu.
+2. Admin khóa/mở tài khoản, đặt lại mật khẩu **theo đề nghị đã xác minh của HR** (mục 7), gán/đổi **một role nền tảng** trong bốn role; mọi thay đổi có audit, lý do, người yêu cầu.
 3. Vô hiệu hóa tài khoản theo ngày hiệu lực nghỉ việc do HR ghi nhận (FR-06); không xóa tài khoản/lịch sử.
 4. Admin xem định danh tối thiểu để quản trị; không xem lương, hợp đồng nhạy cảm, ngân hàng, thuế.
 5. Admin không tự cấp cho mình grant payroll hay thao tác duyệt/khóa.
 6. **Tài khoản thiết bị `KIOSK`** (máy chấm công tại quầy – FR-07): Admin tạo/khóa/đặt lại mật khẩu theo yêu cầu của HR; tài khoản không gắn hồ sơ nhân viên, không có role nền tảng của người dùng, không nhận grant; HR gắn tài khoản với đúng một điểm chấm công. Không đổi được tài khoản người dùng thành `KIOSK` hoặc ngược lại.
+7. **Quên mật khẩu (tách trách nhiệm người xác minh và người thực thi):** nhân viên gặp HR → **HR xác minh danh tính** (gặp trực tiếp đối chiếu giấy tờ / gọi lại số điện thoại đã đăng ký / quản lý trực tiếp xác nhận) và tạo **đề nghị đặt lại mật khẩu** kèm ghi chú xác minh → **Admin thực hiện**: hệ thống sinh mật khẩu tạm (chỉ hiển thị một lần cho Admin, không gửi qua email), **buộc đổi ngay** ở lần đăng nhập đầu, **thu hồi mọi phiên cũ**, ghi audit `RESET_PASSWORD`, thông báo cho HR đã đề nghị. Mỗi tài khoản chỉ có một đề nghị đang chờ; HR không tự đề nghị cho chính mình; Admin có thể từ chối kèm lý do. Admin **không đặt lại trực tiếp tài khoản của nhân viên** (`422 RESET_REQUEST_REQUIRED`); tài khoản không gắn hồ sơ nhân viên (Admin kỹ thuật, máy chấm công `KIOSK`) vẫn đặt lại trực tiếp vì HR không có hồ sơ để xác minh. Mã lỗi: `403 SELF_RESET_REQUEST`, `409 DUPLICATE_RESOURCE`, `422 ACCOUNT_NOT_FOUND`, `409 INVALID_STATE`.
 
-**AC-FR-31:** tạo/khóa/mở/đổi role có audit; Admin không đọc được dữ liệu lương (PM-19); tài khoản bị khóa không truy cập được (PM-18); Admin không tự cấp grant payroll; tài khoản `KIOSK` chỉ dùng được chức năng tại quầy (PM-21) và khóa thì mất hiệu lực ngay.
+**AC-FR-31:** tạo/khóa/mở/đổi role có audit; Admin không đọc được dữ liệu lương (PM-19); tài khoản bị khóa không truy cập được (PM-18); Admin không tự cấp grant payroll; tài khoản `KIOSK` chỉ dùng được chức năng tại quầy (PM-21) và khóa thì mất hiệu lực ngay; chỉ HR tạo đề nghị đặt lại mật khẩu, chỉ Admin xử lý; đặt lại xong mật khẩu tạm buộc đổi, phiên cũ bị thu hồi, có audit; Admin đặt lại trực tiếp tài khoản nhân viên bị từ chối.
 
 ## 3.33. FR-32 – Grant, ủy quyền và cấu hình tuyến duyệt
 
@@ -1063,8 +1076,8 @@ Các ngưỡng là mục tiêu kiểm thử của đồ án, không phải SLA t
 1. Mật khẩu băm bằng BCrypt hoặc tương đương; không lưu dạng rõ; không log.
 2. **Chính sách mật khẩu:** độ dài tối thiểu 10 ký tự, gồm chữ hoa, chữ thường, chữ số và ký tự đặc biệt; không trùng 3 mật khẩu gần nhất; buộc đổi mật khẩu khởi tạo lần đầu; (các ngưỡng là cấu hình).
 3. **Khóa tạm** tài khoản 15 phút sau 5 lần đăng nhập sai liên tiếp; mở theo thời gian hoặc do Admin. Bổ sung **giới hạn theo IP**: tối đa 50 lần sai / 15 phút / IP (trả `429`), đăng nhập đúng không xóa bộ đếm. IP client chỉ lấy từ `X-Real-IP`/`X-Forwarded-For` khi kết nối đến từ proxy tin cậy (`HRFLOW_TRUSTED_PROXIES`, mặc định loopback và dải mạng nội bộ Docker); `X-Forwarded-For` được đọc từ phải sang trái. Cổng backend chỉ mở trên `127.0.0.1`, truy cập từ máy khác đi qua nginx.
-4. **Token/phiên:** access token hạn ngắn (mặc định ≤ 60 phút), cơ chế làm mới/thu hồi khi đăng xuất, khóa tài khoản hoặc đổi mật khẩu; token kiểm tra hạn và trạng thái tài khoản mỗi request. Ngoại lệ duy nhất: tài khoản thiết bị `KIOSK` được cấp phiên dài hơn (mặc định ≤ 12 giờ, cấu hình) nhưng chỉ dùng được chức năng chấm công tại quầy và vẫn bị thu hồi ngay khi khóa tài khoản.
-5. **Dữ liệu nhạy cảm** (định danh, mã số thuế, tài khoản ngân hàng, ảnh minh chứng chấm công): mã hóa hoặc bảo vệ ở lớp lưu trữ theo thiết kế; che một phần khi hiển thị nếu không cần đủ; chỉ trả trong phạm vi quyền. Tuân thủ nguyên tắc tối thiểu hóa dữ liệu; nếu dùng ngoài đồ án phải rà soát quy định bảo vệ dữ liệu cá nhân hiện hành.
+4. **Token/phiên:** access token hạn ngắn (mặc định ≤ 60 phút), cơ chế làm mới/thu hồi khi đăng xuất, khóa tài khoản hoặc đổi mật khẩu; token kiểm tra hạn và trạng thái tài khoản mỗi request. Ngoại lệ duy nhất: tài khoản thiết bị `KIOSK` được cấp phiên dài hơn (mặc định ≤ 12 giờ, cấu hình) nhưng chỉ dùng được chức năng chấm công tại quầy và vẫn bị thu hồi ngay khi khóa tài khoản. **Tự đăng xuất khi không thao tác:** giao diện đăng xuất sau 15 phút không có thao tác (cấu hình `VITE_IDLE_TIMEOUT_MINUTES`, `0` = tắt), cảnh báo 60 giây trước và gọi đăng xuất để thu hồi token ở máy chủ; đây là kiểm soát ở trình duyệt, hạn tuyệt đối của token vẫn do máy chủ kiểm tra; không áp dụng cho màn hình máy chấm công `KIOSK`.
+5. **Dữ liệu nhạy cảm** (định danh, mã số thuế, tài khoản ngân hàng, ảnh minh chứng chấm công): mã hóa hoặc bảo vệ ở lớp lưu trữ theo thiết kế; che một phần khi hiển thị nếu không cần đủ; chỉ trả trong phạm vi quyền. Ảnh minh chứng chỉ lưu 3 tháng rồi bị xóa nội dung (FR-07). Tuân thủ nguyên tắc tối thiểu hóa dữ liệu; nếu dùng ngoài đồ án phải rà soát quy định bảo vệ dữ liệu cá nhân hiện hành.
 6. HTTPS/TLS khi truy cập qua mạng; không tuyên bố phiên bản TLS khi chưa cấu hình và xác minh.
 7. Thông báo lỗi không lộ mật khẩu, token, stack trace, dữ liệu ngoài phạm vi.
 8. Không log thông tin xác thực hoặc dữ liệu nhạy cảm không cần thiết.
@@ -1148,7 +1161,7 @@ Các BR là ràng buộc bắt buộc cho thiết kế và code. Công thức, h
 | BR-07 | Đầu vào có căn cứ | Công, PTO, OT, phụ cấp, thưởng, Sales, BH, thuế, khấu trừ có nguồn/trạng thái xác nhận |
 | BR-08 | Thiếu dữ liệu | Không thay bằng 0, lương mẫu hoặc tham số mới nhất; báo lỗi, `Needs Review` |
 | BR-09 | Lịch làm việc | Lịch cá nhân hiệu lực; không mặc định 22/26 công; phút chính xác; `H_std` toàn tháng |
-| BR-10 | Chấm công | MVP: check-in và check-out tại máy chấm công đặt ở quầy – máy quầy quét QR cá nhân động (hạn ngắn, dùng một lần) trên điện thoại nhân viên rồi chụp ảnh minh chứng tại chỗ; thiếu QR hợp lệ hoặc thiếu ảnh thì không ghi công (FR-07); không chấm được tại quầy thì đi điều chỉnh công có minh chứng (FR-10); trễ/sớm ghi từ phút đầu; không dung sai tự động; không phạt tiền; thiếu check-in/out = `Needs Review` |
+| BR-10 | Chấm công | MVP: check-in và check-out tại máy chấm công đặt ở quầy – máy quầy quét QR cá nhân động (hạn ngắn, dùng một lần) trên điện thoại nhân viên rồi chụp ảnh minh chứng tại chỗ; thiếu QR hợp lệ hoặc thiếu ảnh thì không ghi công (FR-07); không chấm được tại quầy thì đi điều chỉnh công có minh chứng (FR-10); trễ/sớm ghi từ phút đầu; không dung sai tự động; không phạt tiền; thiếu check-in/out = `Needs Review`; ảnh minh chứng chỉ lưu 3 tháng, HR hậu kiểm ngẫu nhiên theo tỷ lệ % và ghi kết quả từng lượt (DEC-11) |
 | BR-11 | PTO một cấp | Tuyến chính/dự phòng theo Company Profile; không tự duyệt; không tự chuyển người nếu thiếu dự phòng hợp lệ |
 | BR-12 | OT theo lịch và thực tế | Đăng ký trên lịch công bố; trả theo giờ thực tế xác nhận; giờ vượt/OT ngoài lịch phải xác minh, không tự xóa cũng không tự trả |
 | BR-13 | OT chồng lặp | Không trả trùng một phút; chia đoạn theo loại ngày, giờ đêm, thay đổi lương/lịch |
@@ -1391,6 +1404,7 @@ Các quyết định dưới đây là quyết định đã chốt cho baseline 
 | DEC-08 | Nếu database/API cần trường `net_salary`, trường này mang nghĩa `Payable`; `Net_entitlement`, `Advance_recovery` và `Reimbursements` phải lưu/tính riêng để đối soát, tránh thu hồi tạm ứng hoặc cộng hoàn chi hai lần | FR-27 | ĐÃ CHỐT |
 | DEC-09 | Mọi phương thức chấm công thuộc một mã FR-07; đánh lại mã FR liền mạch FR-01…FR-33 (PTO = FR-08 trở đi). Phần "QR/ảnh là mở rộng" của bản 3.3 được thay bằng DEC-10 | FR-07…FR-33, Mục 8, UR-06, ma trận truy vết | ĐÃ CHỐT (phần phương thức chấm công thay bằng DEC-10) |
 | DEC-10 | Change request ngày 21/11/2026: phương thức chấm công chính thức của MVP là **máy chấm công tại quầy** – nhân viên hiển thị QR cá nhân động (server cấp, hạn ngắn, dùng một lần) trên điện thoại; máy quầy cố định có camera quét mã, chụp ảnh minh chứng ngay tại quầy rồi gửi; hệ thống tự xác định check-in/check-out và ghi công. Máy quầy dùng tài khoản thiết bị `KIOSK` (không phải role nền tảng thứ năm), gắn một điểm chấm công, chỉ gọi được chức năng tại quầy. Bỏ chức năng HR cấp QR cho điểm chấm công, mã ngắn nhập tay và việc nhân viên tự chụp ảnh trên điện thoại. Lý do: ảnh do thiết bị của công ty chụp tại chỗ nên chống chấm công hộ tốt hơn; điện thoại không cần camera (tránh giới hạn HTTPS của trình duyệt) | FR-07, FR-10, BR-10, NFR-01, Mục 2.4, 8.1, 9.2, 10, SIM-03, PM-21–PM-23, `company_profile.md` 5.2/14, `permission_matrix.md` 2/3.2/4, `database_design.md`, OpenAPI, UML chấm công | ĐÃ CHỐT |
+| DEC-11 | Change request ngày 02/12/2026: (1) ảnh minh chứng chấm công chỉ lưu 3 tháng (cấu hình), quá hạn xóa nội dung ảnh, giữ bản ghi công; (2) HR hậu kiểm ảnh theo mẫu ngẫu nhiên, mỗi lượt kiểm có lịch sử và có báo cáo; (3) giao diện tự đăng xuất sau 15 phút không thao tác (không áp dụng cho `KIOSK`); (4) quên mật khẩu: HR xác minh danh tính và đề nghị, Admin đặt lại, mật khẩu tạm buộc đổi, phiên cũ thu hồi. Không thêm role, không đổi quyền payroll; Admin vẫn không xem ảnh | FR-01, FR-07, FR-31, BR-10, NFR-01, `company_profile.md` 5.2, `permission_matrix.md`, `database_design.md` (V30), OpenAPI | ĐÃ CHỐT |
 
 ## 11.2. Giả định và phụ thuộc
 1. HNQ Media là doanh nghiệp mô phỏng; các bộ thuế/BH/lương tối thiểu và giới hạn OT dùng trong demo là **tham số mô phỏng**, có nguồn, ngày hiệu lực, phiên bản và trạng thái xác minh. Không trình bày kết quả này như tư vấn pháp lý hoặc bảng lương tuân thủ pháp luật hiện hành nếu chưa được đối chiếu văn bản gốc.

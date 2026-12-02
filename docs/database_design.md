@@ -1,11 +1,12 @@
 # Thiết kế cơ sở dữ liệu – HRFlow
 
-> Phiên bản 3.6 · cập nhật 21/11/2026 · Hệ quản trị: **PostgreSQL 16** · Migration: **Flyway** (`backend/src/main/resources/db/migration`).
+> Phiên bản 3.8 · cập nhật 02/12/2026 · Hệ quản trị: **PostgreSQL 16** · Migration: **Flyway** (`backend/src/main/resources/db/migration`).
 > Đây là **thiết kế dữ liệu đích** đã đồng bộ với `company_profile.md`, `permission_matrix.md` và `payroll_rules.md`. Migration V1–V15 là schema cũ; **V16–V20 dựng lại toàn bộ schema theo thiết kế này** (xem Mục 10).
 >
 > Bản 3.4: bỏ trạng thái `CONFLICT_HOLD` (kỳ có lương Director giữ `CALCULATED`, chặn `APPROVE` tới khi có quyết định xử lý xung đột được HNQ xác nhận – OPEN-05); bỏ cột `conflict_approver_account_id`; bỏ mặc định `REGION_I` của `employee.wage_region` (OPEN-01); đánh dấu bảng QR/ảnh là mở rộng; thống nhất kiểu tiền; sửa mô tả dữ liệu seed và grant.
 > Bản 3.5 (16/11/2026): đồng bộ baseline quy mô 100 nhân sự (V21 bổ sung dữ liệu demo); chấm công QR động + ảnh minh chứng là luồng check-in chính thức (nhóm chốt 17/11/2026: quét QR → chụp ảnh → check-in), các bảng `attendance_point`, `qr_token`, `attendance_photo` thuộc luồng chính; schema 52 bảng không đổi.
 > Bản 3.6 (21/11/2026, SRS 3.4 – DEC-10): đổi sang **máy chấm công tại quầy**. Thiết kế đích: bỏ `qr_token` (QR của điểm chấm công do HR cấp, mã ngắn) và thêm `employee_qr_token` (QR cá nhân động của nhân viên, dùng một lần, kiêm phiên quét tại quầy); `user_account` thêm loại tài khoản thiết bị `KIOSK` và cột `attendance_point_id`; `attendance_point` bỏ `photo_required` (ảnh luôn bắt buộc); `attendance_record` thêm `check_in_kiosk_id`/`check_out_kiosk_id`; `attendance_photo` thêm `captured_by`. Vẫn 52 bảng. **Đã triển khai** bằng `V22__kiosk_attendance.sql` (Mục 10); các mục đánh dấu *(V22)* là phần thay đổi của migration này.
+> Bản 3.8 (02/12/2026, SRS 3.6 – DEC-11): thêm 3 bảng ở `V30` – `photo_review_batch`, `photo_review_item` (hậu kiểm ảnh chấm công của HR) và `password_reset_request` (HR xác minh danh tính và đề nghị, Admin đặt lại mật khẩu); `attendance_photo.content` cho phép NULL và thêm `purged_at` (ảnh quá 3 tháng bị xóa nội dung, giữ bản ghi); tổng 56 bảng; bổ sung `V29`–`V30` vào danh sách migration.
 > Bản 3.7 (29/11/2026): đồng bộ với CSDL thực tế sau `V28` (đối chiếu từng cột bằng script): thêm `email_log` (V27, tổng 53 bảng), `attendance_photo.captured_by` (V22), nới cột mã hóa `national_id`/`bank_account_no` (V28), bổ sung danh sách migration `V23`–`V28`.
 
 ## 1. Mục tiêu và nguyên tắc thiết kế
@@ -30,7 +31,7 @@
 
 ## 3. Các nhóm bảng
 
-Tổng cộng **53 bảng** nghiệp vụ (không tính `flyway_schema_history`): 52 bảng tạo ở V17 (V22 thay `qr_token` bằng `employee_qr_token`) và `email_log` thêm ở V27.
+Tổng cộng **56 bảng** nghiệp vụ (không tính `flyway_schema_history`): 52 bảng tạo ở V17 (V22 thay `qr_token` bằng `employee_qr_token`), `email_log` thêm ở V27 và 3 bảng thêm ở V30 (`photo_review_batch`, `photo_review_item`, `password_reset_request`).
 
 ### A. Tài khoản, phân quyền & tuyến duyệt (FR-01, FR-02, FR-31, FR-32)
 
@@ -39,6 +40,7 @@ Tổng cộng **53 bảng** nghiệp vụ (không tính `flyway_schema_history`)
 | `user_account` | Tài khoản đăng nhập (email, BCrypt hash, role, trạng thái, số lần sai, khóa tạm, `token_version` để thu hồi JWT, ngày tự vô hiệu). 1 nhân viên ↔ tối đa 1 tài khoản; Admin hệ thống không gắn nhân viên. *(V22)* Tài khoản thiết bị `KIOSK` của máy chấm công tại quầy: không gắn nhân viên, bắt buộc gắn một `attendance_point`. |
 | `password_history` | Lịch sử hash mật khẩu để chặn dùng lại mật khẩu cũ. |
 | `account_request` | HR đề nghị Admin cấp tài khoản cho nhân viên mới (tách vai trò HR/Admin). |
+| `password_reset_request` | *(V30)* Nhân viên quên mật khẩu: HR xác minh danh tính và đề nghị, Admin xử lý (sinh mật khẩu tạm, buộc đổi, thu hồi phiên); lưu cách xác minh, người đề nghị, người xử lý, trạng thái PENDING/DONE/REJECTED. |
 | `payroll_grant` | Quyền payroll VIEW/PREPARE/APPROVE/LOCK cấp riêng cho tài khoản, độc lập với role; có hiệu lực từ–đến, có thể giới hạn theo kỳ (`period_id`), lưu lý do + số quyết định, thu hồi bằng `revoked_at`. |
 | `approval_route` | Tuyến duyệt một cấp theo từng nhân viên: người duyệt chính + dự phòng, theo hiệu lực. CHECK không cho tự duyệt. |
 | `approver_unavailability` | Khoảng thời gian người duyệt vắng mặt → người dự phòng được duyệt thay. |
@@ -70,7 +72,9 @@ Tổng cộng **53 bảng** nghiệp vụ (không tính `flyway_schema_history`)
 | `attendance_point` | Điểm chấm công (ví dụ quầy lễ tân) do HR cấu hình; mỗi máy chấm công (`user_account` loại `KIOSK`) gắn với một điểm. |
 | `employee_qr_token` | *(V22, thay `qr_token`)* QR cá nhân động của nhân viên: nonce ngẫu nhiên, hạn mặc định 15 giây, dùng một lần; đồng thời lưu **phiên quét** tại quầy (máy quét, thời điểm quét, hành động CHECK_IN/CHECK_OUT, hạn gửi ảnh) và bản ghi công đã tạo. |
 | `attendance_record` | Bản ghi công theo ngày: giờ vào/ra; điểm chấm công, máy chấm công, nonce QR cá nhân đã dùng, ảnh minh chứng; phút làm/trễ/sớm, trạng thái VALID/NEEDS_REVIEW/CONFIRMED/ABSENT_CONFIRMED. |
-| `attendance_photo` | Ảnh minh chứng do máy chấm công tại quầy chụp (bytea ≤ 200 KB), có máy chụp. |
+| `attendance_photo` | Ảnh minh chứng do máy chấm công tại quầy chụp (bytea ≤ 200 KB), có máy chụp. *(V30)* Chỉ lưu 3 tháng: quá hạn thì `content = NULL` và đặt `purged_at`, dòng và bản ghi công được giữ. |
+| `photo_review_batch` | *(V30)* Đợt hậu kiểm ảnh của HR: khoảng ngày, tỷ lệ lấy mẫu %, kích thước tập và mẫu, người tạo, thời điểm hoàn thành. |
+| `photo_review_item` | *(V30)* Từng lượt chấm được lấy mẫu trong đợt: kết quả PENDING/PASSED/SUSPICIOUS, người kiểm, thời điểm, ghi chú; đóng nghi vấn (người, thời điểm, kết luận). |
 | `attendance_adjustment` | Yêu cầu điều chỉnh/bổ sung công, lưu `before_json` để audit. |
 
 ### D. Nghỉ phép (FR-08, FR-28)
@@ -133,6 +137,7 @@ Sơ đồ ERD được sinh tự động từ tài liệu này bằng `python do
 department 1─* employee *─1 job_title          employee 1─* contract 1─* salary_record
 employee (manager_id) ─ employee               employee 1─0..1 user_account 1─* payroll_grant
 employee 1─* attendance_record *─1 attendance_point;  attendance_record ─ employee_qr_token(nonce), attendance_photo
+photo_review_batch 1─* photo_review_item *─1 attendance_record;  employee 1─* password_reset_request *─1 user_account
 attendance_point 1─* user_account(KIOSK);  employee 1─* employee_qr_token *─0..1 user_account(KIOSK, scanned_by)
 employee 1─* leave_request 1─* leave_request_day;     employee 1─* leave_balance 1─* leave_balance_txn
 ot_schedule 1─* ot_schedule_target, 1─* ot_registration *─1 employee
@@ -245,6 +250,30 @@ HR đề nghị Admin cấp tài khoản cho nhân viên mới (tách vai trò H
 Giá trị enum: `requested_role` ∈ {EMPLOYEE, MANAGER, HR, ADMIN}; `status` ∈ {PENDING, DONE, REJECTED}
 
 Chỉ mục: `idx_account_request_created_account_id` ((created_account_id)); `idx_account_request_employee_id` ((employee_id)); `idx_account_request_processed_by` ((processed_by)); `idx_account_request_requested_by` ((requested_by))
+
+#### `password_reset_request`
+
+*(V30)* Nhân viên quên mật khẩu: HR xác minh danh tính và đề nghị, Admin thực hiện đặt lại (tách người xác minh và người thực thi). Mật khẩu tạm không lưu ở bảng này.
+
+| Cột | Kiểu | NN | Mặc định | Khóa / mô tả |
+|---|---|:-:|---|---|
+| `id` | bigint | ✓ |  | PK |
+| `account_id` | bigint | ✓ |  | FK→ `user_account` · tài khoản cần đặt lại |
+| `employee_id` | bigint | ✓ |  | FK→ `employee` |
+| `verification_method` | varchar(30) | ✓ |  | Cách xác minh danh tính (enum) |
+| `note` | varchar(500) | ✓ |  | Chi tiết xác minh |
+| `status` | varchar(20) | ✓ | 'PENDING' | Trạng thái (enum) |
+| `requested_by` | bigint | ✓ |  | FK→ `user_account` (HR) |
+| `created_at` | timestamptz | ✓ | now() | Thời điểm tạo (UTC) |
+| `processed_by` | bigint |  |  | FK→ `user_account` (Admin) |
+| `processed_at` | timestamptz |  |  |  |
+| `process_note` | varchar(500) |  |  | Ghi chú xử lý / lý do từ chối |
+
+Giá trị enum: `verification_method` ∈ {IN_PERSON, PHONE_CALLBACK, MANAGER_CONFIRMED}; `status` ∈ {PENDING, DONE, REJECTED}
+
+Ràng buộc: `chk_prr_processed` CHECK ((status = 'PENDING') = (processed_by IS NULL AND processed_at IS NULL)); `uq_prr_pending_account` UNIQUE (account_id) WHERE status = 'PENDING'
+
+Chỉ mục: `idx_prr_account_id` ((account_id)); `idx_prr_employee_id` ((employee_id)); `idx_prr_requested_by` ((requested_by)); `idx_prr_processed_by` ((processed_by))
 
 #### `payroll_grant`
 
@@ -739,13 +768,62 @@ Chỉ mục: `idx_attendance_date` ((work_date)); `idx_attendance_record_check_i
 |---|---|:-:|---|---|
 | `id` | bigint | ✓ |  | PK |
 | `employee_id` | bigint | ✓ |  | FK→ `employee` · Nhân viên |
-| `content` | bytea | ✓ |  |  |
+| `content` | bytea |  |  | Nội dung ảnh; NULL sau khi quá thời hạn lưu *(V30: bỏ NOT NULL)* |
 | `mime_type` | varchar(50) | ✓ |  |  |
 | `size_bytes` | integer | ✓ |  |  |
 | `created_at` | timestamptz | ✓ | now() | Thời điểm tạo (UTC) |
 | `captured_by` | bigint |  |  | FK→ `user_account` (loại `KIOSK`) · máy đã chụp *(V22)* |
+| `purged_at` | timestamptz |  |  | Thời điểm xóa nội dung ảnh do quá thời hạn lưu *(V30)* |
 
-Chỉ mục: `idx_attendance_photo_employee_id` ((employee_id)); `idx_attendance_photo_captured_by` ((captured_by))
+Ràng buộc: `chk_attendance_photo_purged` CHECK ((content IS NULL) = (purged_at IS NOT NULL))
+
+Chỉ mục: `idx_attendance_photo_employee_id` ((employee_id)); `idx_attendance_photo_captured_by` ((captured_by)); `idx_attendance_photo_created_active` ((created_at)) WHERE purged_at IS NULL *(V30)*
+
+Thời hạn lưu mặc định 3 tháng (`ATTENDANCE_PHOTO_RETENTION_MONTHS`); job `AttendancePhotoRetention` chạy 00:20 hằng đêm, ghi `job_run_log` (`job_name = PHOTO_RETENTION`), không xóa ảnh của công `NEEDS_REVIEW` và của lượt hậu kiểm chờ kiểm/nghi vấn chưa đóng.
+
+#### `photo_review_batch`
+
+*(V30)* Đợt hậu kiểm ảnh minh chứng của HR (lấy mẫu ngẫu nhiên theo tỷ lệ %).
+
+| Cột | Kiểu | NN | Mặc định | Khóa / mô tả |
+|---|---|:-:|---|---|
+| `id` | bigint | ✓ |  | PK |
+| `from_date` | date | ✓ |  | Từ ngày công |
+| `to_date` | date | ✓ |  | Đến ngày công |
+| `sample_percent` | numeric(5,2) | ✓ |  | Tỷ lệ lấy mẫu (0 < % ≤ 100) |
+| `population_size` | integer | ✓ |  | Số lượt chấm có thể lấy mẫu |
+| `sample_size` | integer | ✓ |  | Số lượt đã lấy mẫu |
+| `note` | varchar(500) |  |  | Ghi chú |
+| `created_by` | bigint | ✓ |  | FK→ `user_account` (HR) |
+| `created_at` | timestamptz | ✓ | now() | Thời điểm tạo (UTC) |
+| `completed_at` | timestamptz |  |  | Khi không còn lượt chờ kiểm |
+
+Ràng buộc: `chk_prb_range` CHECK (to_date >= from_date); `chk_prb_percent` CHECK (sample_percent > 0 AND sample_percent <= 100); `chk_prb_size` CHECK (sample_size > 0 AND sample_size <= population_size)
+
+Chỉ mục: `idx_photo_review_batch_created_by` ((created_by)); `idx_photo_review_batch_created_at` ((created_at))
+
+#### `photo_review_item`
+
+*(V30)* Từng lượt chấm trong đợt hậu kiểm; mỗi lượt ghi kết quả một lần (lịch sử kiểm = các dòng này kèm `audit_log`).
+
+| Cột | Kiểu | NN | Mặc định | Khóa / mô tả |
+|---|---|:-:|---|---|
+| `id` | bigint | ✓ |  | PK |
+| `batch_id` | bigint | ✓ |  | FK→ `photo_review_batch` |
+| `attendance_id` | bigint | ✓ |  | FK→ `attendance_record` |
+| `result` | varchar(20) | ✓ | 'PENDING' | Kết quả (enum) |
+| `reviewed_by` | bigint |  |  | FK→ `user_account` · người kiểm |
+| `reviewed_at` | timestamptz |  |  | Thời điểm kiểm |
+| `note` | varchar(500) |  |  | Ghi chú (bắt buộc khi nghi vấn) |
+| `resolved_by` | bigint |  |  | FK→ `user_account` · người đóng nghi vấn |
+| `resolved_at` | timestamptz |  |  | Thời điểm đóng nghi vấn |
+| `resolution_note` | varchar(500) |  |  | Kết luận xử lý |
+
+Giá trị enum: `result` ∈ {PENDING, PASSED, SUSPICIOUS}
+
+Ràng buộc: `uq_photo_review_item` UNIQUE (batch_id, attendance_id); `chk_pri_reviewed` CHECK ((result = 'PENDING') = (reviewed_by IS NULL AND reviewed_at IS NULL)); `chk_pri_suspicious_note` CHECK (result <> 'SUSPICIOUS' OR note IS NOT NULL); `chk_pri_resolved` CHECK (resolved_at IS NULL OR result = 'SUSPICIOUS')
+
+Chỉ mục: `idx_photo_review_item_attendance_id` ((attendance_id)); `idx_photo_review_item_reviewed_by` ((reviewed_by)); `idx_photo_review_item_resolved_by` ((resolved_by))
 
 #### `attendance_adjustment`
 
@@ -1484,6 +1562,8 @@ Không sửa migration đã chạy. Các chênh lệch dưới đây được x�
 | `V26__hardening_and_holidays_2027.sql` | Email không phân biệt hoa/thường (chống trùng), lịch nghỉ lễ 2027 (dự kiến) |
 | `V27__email_outbox.sql` | Bảng `email_log` (hàng đợi email) |
 | `V28__widen_encrypted_columns.sql` | Nới `employee.national_id`, `employee.bank_account_no` lên varchar(255) để lưu dữ liệu mã hóa AES-256-GCM |
+| `V29__demo_complete_nov_and_early_dec.sql` | Hoàn thiện dữ liệu chấm công/nghỉ phép demo tháng 11 và đầu tháng 12/2026 |
+| `V30__photo_retention_review_and_password_reset_request.sql` | DEC-11: `attendance_photo.content` cho phép NULL + `purged_at` (+ chk, chỉ mục) để xóa ảnh quá 3 tháng; tạo `photo_review_batch`, `photo_review_item` (hậu kiểm ảnh); tạo `password_reset_request` (HR đề nghị – Admin đặt lại mật khẩu) |
 
 **Lưu ý khi áp dụng:** V16 xóa toàn bộ dữ liệu của schema cũ. Backend hiện đã truy vấn theo schema mới (đã đối chiếu cột `INSERT/UPDATE` với V17); DB dev cũ cần xóa volume hoặc chấp nhận V16 xóa dữ liệu khi chạy Flyway.
 

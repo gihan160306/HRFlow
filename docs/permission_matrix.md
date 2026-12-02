@@ -53,6 +53,9 @@ Director sử dụng role nền tảng `Manager`; chức danh Director không t�
 | Quản lý tài khoản, khóa/mở, role | — | — | — | ✓ | Tài khoản, role nền tảng, trạng thái |
 | Yêu cầu tạo/khóa tài khoản thiết bị `KIOSK` cho máy chấm công | — | — | ✓ | — | Yêu cầu của HR; Admin thực hiện |
 | Tạo/khóa/đặt lại mật khẩu tài khoản thiết bị `KIOSK` | — | — | — | ✓ theo yêu cầu HR, có audit | Tài khoản thiết bị |
+| Xác minh danh tính và **đề nghị đặt lại mật khẩu** cho nhân viên quên mật khẩu | — | — | ✓ (không tự đề nghị cho chính mình) | — | Đề nghị đặt lại mật khẩu: cách xác minh, ghi chú, người đề nghị |
+| **Đặt lại mật khẩu** tài khoản nhân viên (sinh mật khẩu tạm, buộc đổi, thu hồi phiên cũ) | — | — | — | ✓ chỉ theo đề nghị của HR; từ chối kèm lý do | Đề nghị đặt lại mật khẩu, tài khoản, audit `RESET_PASSWORD`; Admin không đặt lại trực tiếp tài khoản nhân viên |
+| Xem danh sách đề nghị đặt lại mật khẩu | — | — | ✓ | ✓ | Đề nghị đặt lại mật khẩu |
 
 ### 3.2. Chấm công, nghỉ phép và OT
 
@@ -61,7 +64,9 @@ Director sử dụng role nền tảng `Manager`; chức danh Director không t�
 | Hiển thị QR cá nhân để chấm công (check-in/check-out) | own | own | own | — | Mã QR cá nhân động: hạn ngắn, dùng một lần, server cấp theo phiên đăng nhập |
 | Quét QR cá nhân, chụp ảnh minh chứng và ghi công tại quầy | — | — | — | — | **Chỉ tài khoản thiết bị `KIOSK`** gắn với điểm chấm công đang hoạt động; người dùng gọi chức năng này → `403` |
 | Cấu hình điểm chấm công; gắn/gỡ máy chấm công (`KIOSK`) với điểm | — | — | ✓ | — | Điểm chấm công, tài khoản thiết bị |
-| Xem ảnh minh chứng chấm công | own | own/team | own/company theo nhiệm vụ | — | Ảnh minh chứng; mỗi lượt xem có audit; tài khoản `KIOSK` không xem lại ảnh |
+| Xem ảnh minh chứng chấm công | own | own/team | own/company theo nhiệm vụ | — | Ảnh minh chứng; mỗi lượt xem có audit; tài khoản `KIOSK` không xem lại ảnh; ảnh quá **3 tháng** bị xóa nội dung (giữ bản ghi công) |
+| **Hậu kiểm ảnh**: tạo đợt lấy mẫu ngẫu nhiên theo %, ghi Đạt/Nghi vấn từng lượt, đóng nghi vấn | — | — | ✓ (không lấy/không tự kiểm lượt của mình) | — | Đợt hậu kiểm, lượt hậu kiểm (người kiểm, thời điểm, ghi chú), audit |
+| Xem báo cáo hậu kiểm ảnh | — | — | ✓ | — | Tổng hợp theo đợt, người kiểm, lượt nghi vấn |
 | Gửi điều chỉnh công khi không chấm được tại quầy | own | own | own; thay nhân viên khi có căn cứ | — | Yêu cầu điều chỉnh công, minh chứng |
 | Xem bảng công | own | own/team | own/company theo nhiệm vụ | — | Bản ghi chấm công |
 | Xác minh/chỉnh công; duyệt điều chỉnh công | — | team, được ủy quyền; không tự duyệt của mình | ✓; không tự duyệt của mình | — | Bản ghi chấm công và lịch sử điều chỉnh |
@@ -172,6 +177,10 @@ Chỉ doanh thu dịch vụ đã nghiệm thu và thực nhận, sau chiết kh�
 | PM-21 | Tài khoản thiết bị `KIOSK` gọi API ngoài chấm công tại quầy (hồ sơ, bảng công, ảnh, lương…) | `403`; không trả dữ liệu |
 | PM-22 | Người dùng Employee/Manager/HR/Admin gọi API của máy chấm công tại quầy | `403`; không ghi công |
 | PM-23 | Máy quầy gửi QR cá nhân hết hạn, đã dùng hoặc không do server cấp | `422`; không ghi công, có audit |
+| PM-24 | Admin đặt lại trực tiếp mật khẩu tài khoản của nhân viên; Admin/Employee/Manager tạo đề nghị đặt lại mật khẩu | `422 RESET_REQUEST_REQUIRED`; `403` |
+| PM-25 | HR đề nghị đặt lại mật khẩu cho chính mình; HR tự xử lý đề nghị | `403` |
+| PM-26 | Employee/Manager/Admin/`KIOSK` gọi API hậu kiểm ảnh (xem, tạo đợt, ghi kết quả, báo cáo) | `403` |
+| PM-27 | HR ghi lại kết quả hậu kiểm cho lượt đã có kết quả, hoặc nghi vấn không ghi chú | `409`; `422 NOTE_REQUIRED` |
 
 ## 5. Yêu cầu bàn giao sang tài liệu kỹ thuật
 
@@ -179,8 +188,10 @@ Chỉ doanh thu dịch vụ đã nghiệm thu và thực nhận, sau chiết kh�
 - `database_design.md` phải lưu đủ: role nền tảng; chức danh; quan hệ quản lý; tuyến duyệt chính/dự phòng; grant payroll theo tài khoản, phạm vi, người cấp và thời hạn; audit/approval log; trạng thái kỳ lương.
 - OpenAPI phải nêu lỗi `401/403/404/409/422`, quyền yêu cầu và trường dữ liệu trả về; không cho client tự truyền quyền hoặc người thực hiện quyết định.
 - Migration/seed chỉ là cách triển khai. Nếu seed hiện có quyền mẫu trái với baseline này, phải sửa seed/migration hoặc cấu hình sau khi được phê duyệt; không coi dữ liệu demo là quyết định nghiệp vụ.
-- Test plan cần bao phủ toàn bộ PM-01 đến PM-23, gồm kiểm tra quyền trực tiếp qua API/service và kiểm tra dữ liệu nhạy cảm trong response/export.
+- Test plan cần bao phủ toàn bộ PM-01 đến PM-27, gồm kiểm tra quyền trực tiếp qua API/service và kiểm tra dữ liệu nhạy cảm trong response/export.
 
 ## 6. Trạng thái tài liệu
 
-Ma trận này là baseline nghiệp vụ phiên bản 1.1 (21/11/2026) cho việc viết SRS và thiết kế kỹ thuật. Bản 1.1 thay quyền "HR cấp QR chấm công" bằng mô hình máy chấm công tại quầy: nhân viên hiển thị QR cá nhân, tài khoản thiết bị `KIOSK` quét và chụp ảnh, HR cấu hình điểm chấm công; bổ sung PM-21…PM-23 (SRS 3.4, DEC-10). Các bảng dữ liệu, tên migration, endpoint và mã lỗi cụ thể sẽ được chốt trong tài liệu kỹ thuật tiếp theo; chúng không được dùng để âm thầm thay đổi quy tắc nghiệp vụ tại đây.
+Ma trận này là baseline nghiệp vụ phiên bản 1.2 (02/12/2026) cho việc viết SRS và thiết kế kỹ thuật. Bản 1.1 thay quyền "HR cấp QR chấm công" bằng mô hình máy chấm công tại quầy: nhân viên hiển thị QR cá nhân, tài khoản thiết bị `KIOSK` quét và chụp ảnh, HR cấu hình điểm chấm công; bổ sung PM-21…PM-23 (SRS 3.4, DEC-10). Các bảng dữ liệu, tên migration, endpoint và mã lỗi cụ thể sẽ được chốt trong tài liệu kỹ thuật tiếp theo; chúng không được dùng để âm thầm thay đổi quy tắc nghiệp vụ tại đây.
+
+Bản 1.2 (02/12/2026, DEC-11 trong SRS 3.6): bổ sung quyền hậu kiểm ảnh minh chứng của HR, thời hạn lưu ảnh 3 tháng, quy trình quên mật khẩu (HR xác minh và đề nghị – Admin đặt lại, Admin không đặt lại trực tiếp tài khoản nhân viên) và PM-24…PM-27.

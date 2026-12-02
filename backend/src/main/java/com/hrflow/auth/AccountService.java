@@ -149,7 +149,14 @@ public class AccountService {
     @Transactional
     public Map<String, Object> resetPassword(long id, String reason) {
         Principals.requireRole("ADMIN");
-        getAccount(id);
+        Map<String, Object> acc = getAccount(id);
+        // Tài khoản của nhân viên chỉ được đặt lại theo đề nghị đã xác minh danh tính của HR
+        // (PasswordResetRequestService). Đặt lại trực tiếp chỉ còn cho tài khoản không gắn hồ sơ nhân viên
+        // (Admin kỹ thuật, máy chấm công KIOSK), vì HR không có hồ sơ để xác minh.
+        if (acc.get("employeeId") != null) {
+            throw BusinessException.unprocessable("RESET_REQUEST_REQUIRED",
+                    "Tài khoản nhân viên chỉ được đặt lại theo đề nghị đã xác minh danh tính của HR");
+        }
         String password = generatePassword();
         auth.setPassword(id, password, true);
         audit.success("RESET_PASSWORD", "user_account", id, reason, null, null);

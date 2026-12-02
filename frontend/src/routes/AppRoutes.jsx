@@ -16,6 +16,7 @@ const EmployeeFormPage = lazy(() => import('../features/employees/EmployeeFormPa
 const DepartmentListPage = lazy(() => import('../features/departments/DepartmentListPage'));
 const ContractListPage = lazy(() => import('../features/contracts/ContractListPage'));
 const AttendancePage = lazy(() => import('../features/attendance/AttendancePage'));
+const PhotoReviewPage = lazy(() => import('../features/attendance/PhotoReviewPage'));
 const KioskPage = lazy(() => import('../features/kiosk/KioskPage'));
 const LeaveRequestPage = lazy(() => import('../features/leave/LeaveRequestPage'));
 const LeaveApprovalPage = lazy(() => import('../features/leave/LeaveApprovalPage'));
@@ -76,6 +77,9 @@ export function AppRoutes() {
           <Route path="/contracts" element={guard(<ContractListPage />, { allowedRoles: [HR, MANAGER, EMPLOYEE], requireEmployee: true })} />
 
           <Route path="/attendance" element={guard(<AttendancePage />, { allowedRoles: [HR, MANAGER, EMPLOYEE], requireEmployee: true })} />
+
+          {/* Hậu kiểm ảnh minh chứng chấm công: chỉ HR */}
+          <Route path="/attendance/photo-review" element={guard(<PhotoReviewPage />, { allowedRoles: [HR], requireEmployee: true })} />
 
           <Route path="/leave" element={guard(<LeaveRequestPage />, { allowedRoles: [HR, MANAGER, EMPLOYEE], requireEmployee: true })} />
           <Route path="/leave/balances" element={guard(<LeaveBalancesPage />, { allowedRoles: [HR] })} />
