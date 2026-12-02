@@ -54,6 +54,7 @@
 | Q-36 | 02/12 | Chống gian lận | Ai kiểm tra ảnh minh chứng, nếu người khác chấm hộ thì sao? | Không duyệt từng ảnh. HR hậu kiểm ngẫu nhiên theo % (khuyến nghị 2–5% mỗi tuần), ghi Đạt/Nghi vấn từng lượt, có lịch sử và báo cáo; QR động và ảnh chỉ làm khó và truy vết, không ngăn tuyệt đối. Không nhận diện khuôn mặt | Gia Hân | DEC-11; FR-07 |
 | Q-37 | 02/12 | Bảo mật | Có cần giảm thời gian đăng xuất không? | Giao diện tự đăng xuất sau 15 phút không thao tác (cảnh báo 60 giây trước, cấu hình `VITE_IDLE_TIMEOUT_MINUTES`); token vẫn hết hạn tuyệt đối 60 phút; không áp dụng cho máy chấm công KIOSK | Gia Hân | DEC-11; NFR-01 |
 | Q-38 | 02/12 | Tài khoản | Nhân viên quên mật khẩu thì xử lý thế nào? | Gặp HR để xác minh danh tính, HR tạo đề nghị, Admin đặt lại: mật khẩu tạm chỉ hiển thị cho Admin, buộc đổi ngay, thu hồi phiên cũ, có nhật ký. Admin không đặt lại trực tiếp tài khoản nhân viên (tách người xác minh và người thực thi). Hướng mở rộng: quên mật khẩu qua email | Gia Hân | DEC-11; FR-31 |
+| Q-39 | 03/12 | Email | Giao diện Mailpit cho mọi người xem thư của nhau, có tách hộp thư riêng được không? | Có: trang Hộp thư trong HRFlow, backend đọc Mailpit và chỉ trả thư gửi tới email của người đăng nhập (thư người khác trả 404); cổng Mailpit 8025 chỉ mở cho máy chủ. Dùng mail thật thì mục Email mở webmail | Gia Hân | `d2fc60d`; README; OpenAPI 3.8.0 |
 
 ## 3. Câu hỏi xin ý kiến giảng viên
 

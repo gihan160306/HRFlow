@@ -129,7 +129,7 @@ Nhóm làm theo **Scrum** với **3 sprint** (S1 07/09–04/10, S2 05/10–01/11
 | File | Nội dung |
 |---|---|
 | [docs/SRS.md](docs/SRS.md) | Đặc tả yêu cầu phần mềm |
-| [docs/openapi-spec.yaml](docs/openapi-spec.yaml) | Hợp đồng API (OpenAPI 3.1.0, 151 đường dẫn / 185 thao tác) |
+| [docs/openapi-spec.yaml](docs/openapi-spec.yaml) | Hợp đồng API (OpenAPI 3.1.0, 154 đường dẫn / 188 thao tác) |
 | [docs/company_profile.md](docs/company_profile.md) | Hồ sơ công ty, cơ cấu, chính sách lương/phụ cấp, tuyến duyệt PTO/OT (baseline) |
 | [docs/permission_matrix.md](docs/permission_matrix.md) | Ma trận phân quyền vai trò × chức năng (baseline) |
 | [docs/payroll_rules.md](docs/payroll_rules.md) | Công thức lương, thuế, bảo hiểm, OT kèm ví dụ số (baseline) |

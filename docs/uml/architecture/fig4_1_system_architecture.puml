@@ -5,14 +5,14 @@ rectangle "Trình duyệt – React 18 SPA\nroute bảo vệ theo role/grant" as
 rectangle "Nginx\nphục vụ bản build, chuyển tiếp /api" as NG
 rectangle "Tầng nghiệp vụ – Spring Boot (/api/v1)" as BE {
   component "JwtAuthenticationFilter + SecurityConfig\nLoginRateLimiter (giới hạn sai theo IP)" as F
-  component "Controller\n(auth, hr, attendance, leave, overtime, income, payroll)" as C
+  component "Controller\n(auth, hr, attendance, leave, overtime, income, payroll,\nmailbox – hộp thư riêng từng người)" as C
   component "Service\n(Auth, Attendance, Leave, Overtime, Payroll, Payslip)" as S
   component "PayrollEngine / AttendanceCalc\n(thuần tính toán, BigDecimal)" as ENG
   component "Common: PeriodGuard, Approvals,\nAudit, Notification, EmailService,\nFieldCrypto (AES-256-GCM CCCD/STK)" as CM
   component "Job nền @Scheduled:\nphiếu lương PDF (30 giây),\ngửi email (10 giây),\nbảo trì hằng ngày 00:05" as JOB
 }
 database "PostgreSQL 16\n53 bảng + trigger (Flyway V1–V28)" as DB
-rectangle "SMTP\n(Mailpit khi demo)" as MAIL
+rectangle "SMTP\n(Mailpit khi demo,\ngiao diện chỉ mở cho máy chủ)" as MAIL
 SPA --> NG : HTTP
 NG --> F : /api
 F --> C
@@ -22,4 +22,5 @@ S --> CM
 S --> DB : JdbcTemplate
 JOB --> S
 JOB --> MAIL : email_log → SMTP
+C ..> MAIL : đọc thư của người đăng nhập\n(API Mailpit, mạng nội bộ)
 @enduml

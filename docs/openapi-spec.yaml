@@ -1,9 +1,9 @@
 # HRFlow – OpenAPI 3 (hop dong API chinh thuc)
-# Nang cap len OpenAPI 3.1.0 (2026-11-29); dong bo voi backend (185 API).
+# Nang cap len OpenAPI 3.1.0 (2026-11-29); dong bo voi backend (188 API).
 openapi: 3.1.0
 info:
   title: HRFlow API – HNQ Media
-  version: 3.7.0
+  version: 3.8.0
   description: 'Hợp đồng API chính thức của HRFlow (chấm công tại quầy bằng QR cá nhân + ảnh minh chứng, nghỉ phép, OT, tính lương tự động). Bản 3.4.0: bỏ trạng thái CONFLICT_HOLD; Admin không ghi tham số payroll. Bản 3.5.0 (SRS 3.4, DEC-10): bỏ POST /attendance/check-in, /check-out, /qr/verify và GET /attendance/qr (QR do HR cấp cho điểm chấm công, mã ngắn); thêm GET /attendance/my-qr (QR cá nhân của nhân viên) và nhóm Kiosk (/kiosk/me, /kiosk/scan, /kiosk/punch) chỉ dành cho tài khoản thiết bị KIOSK; thêm role KIOSK cho tài khoản thiết bị.
 
 
@@ -11,6 +11,8 @@ info:
 
 
     Bản 3.7.0 (SRS 3.6, DEC-11): thêm hậu kiểm ảnh chấm công của HR (`/attendance/photo-reviews…`, 6 thao tác), đề nghị đặt lại mật khẩu HR xác minh – Admin thực hiện (`/password-reset-requests…`, 4 thao tác), `410 PHOTO_PURGED` khi xem ảnh quá 3 tháng, cờ `photoInPurged`/`photoOutPurged`; `POST /accounts/{id}/reset-password` chỉ còn cho tài khoản không gắn nhân viên.
+
+    Bản 3.8.0: thêm hộp thư email riêng khi demo (`GET /mailbox/status`, `GET /mailbox/messages`, `GET /mailbox/messages/{id}`): mỗi người chỉ đọc thư gửi tới email của mình, backend đọc Mailpit qua mạng nội bộ (`MAILBOX_API_URL`); thư của người khác trả 404.
 
     **Quy ước chung** (xem docs/CONVENTIONS.md):
 
@@ -7634,6 +7636,125 @@ paths:
                 $ref: '#/components/schemas/ApiError'
       summary: Lịch sử tác vụ nền
       description: '**Quyền / quy tắc:** ADMIN, HR.'
+  /api/v1/mailbox/status:
+    get:
+      tags:
+      - Dashboard, Notifications, Audit
+      operationId: mailbox_get_status
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailboxStatusResponse'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản KIOSK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Trạng thái hộp thư email của tôi
+      description: '**Quyền / quy tắc:** mọi người đã đăng nhập (trừ KIOSK). `enabled=false` khi không cấu hình MAILBOX_API_URL (dùng SMTP thật, xem thư trong webmail).'
+  /api/v1/mailbox/messages:
+    get:
+      tags:
+      - Dashboard, Notifications, Audit
+      operationId: mailbox_get_messages
+      parameters:
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 20
+          maximum: 100
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageResponseMailboxMessageSummary'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản KIOSK, hoặc tài khoản không có email (NO_EMAIL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Hộp thư demo chưa bật (MAILBOX_DISABLED) hoặc không kết nối được Mailpit (MAILBOX_UNAVAILABLE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Hộp thư email của tôi (demo, phân trang)
+      description: '**Quyền / quy tắc:** own. Chỉ trả thư gửi tới đúng email của tài khoản đang đăng nhập (lấy từ phiên, không nhận từ client); backend đọc Mailpit qua mạng nội bộ và lọc lại chính xác địa chỉ người nhận. Mới nhất trước, đọc tối đa 500 thư.'
+  /api/v1/mailbox/messages/{id}:
+    get:
+      tags:
+      - Dashboard, Notifications, Audit
+      operationId: mailbox_get_message
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: ^[A-Za-z0-9_-]{1,64}$
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MailboxMessageResponse'
+        '401':
+          description: Chưa đăng nhập, token hết hạn hoặc đã bị thu hồi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '403':
+          description: Tài khoản KIOSK, hoặc tài khoản không có email (NO_EMAIL)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: Không tìm thấy thư, hoặc thư không gửi tới tài khoản này (không phân biệt để không lộ thư của người khác)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '503':
+          description: Hộp thư demo chưa bật (MAILBOX_DISABLED) hoặc không kết nối được Mailpit (MAILBOX_UNAVAILABLE)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      summary: Đọc một email trong hộp thư của tôi
+      description: '**Quyền / quy tắc:** own. Mở thư đánh dấu đã đọc. Nội dung HTML phải hiển thị trong iframe sandbox (không chạy script).'
   /api/v1/notifications:
     get:
       tags:
@@ -7680,7 +7801,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ApiError'
       summary: Thông báo trong ứng dụng (phân trang)
-      description: '**Quyền / quy tắc:** Email chưa tích hợp (SIM-03).'
+      description: '**Quyền / quy tắc:** own. Email gửi qua hàng đợi email_log; khi demo xem ở /mailbox (Mailpit), SMTP thật chưa kiểm thử end-to-end (SIM-03).'
   /api/v1/notifications/preferences:
     get:
       tags:
@@ -11098,6 +11219,67 @@ components:
         createdAt:
           type: string
           format: date-time
+    MailboxStatusResponse:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        address:
+          type: string
+          format: email
+    MailboxMessageSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        from:
+          type: string
+        subject:
+          type: string
+        snippet:
+          type: string
+        read:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    PageResponseMailboxMessageSummary:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/MailboxMessageSummary'
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+          format: int32
+    MailboxMessageResponse:
+      type: object
+      properties:
+        id:
+          type: string
+        from:
+          type: string
+        to:
+          type: string
+        subject:
+          type: string
+        date:
+          type: string
+          format: date-time
+        html:
+          type: string
+        text:
+          type: string
     PageResponseNotificationResponse:
       type: object
       properties:

@@ -131,6 +131,7 @@ Chỉ doanh thu dịch vụ đã nghiệm thu và thực nhận, sau chiết kh�
 |---|---:|---:|---:|---:|---|
 | Xem/đánh dấu thông báo | own | own | own | own | Thông báo |
 | Cấu hình nhận email | own | own | own | own | Cấu hình nhận thông báo |
+| Xem hộp thư email (demo, trang Hộp thư) | own | own | own | own | Thư gửi tới email của chính tài khoản; thư người khác trả 404; KIOSK không có quyền |
 | Dashboard nhân sự | — | theo phạm vi team | ✓ | ✓ kỹ thuật, không gồm lương nhạy cảm mặc định | Chỉ hiển thị trường theo quyền |
 | Dashboard/báo cáo lương | — | `VIEW` đúng ủy quyền | `VIEW` theo nhiệm vụ | — mặc định | Cần grant payroll `VIEW`; không lộ lương qua tổng hợp/dashboard |
 | Xuất báo cáo nhân sự/vận hành | — | team nếu bật | ✓ | ✓ theo quyền kỹ thuật | Lọc trường theo role và scope |
