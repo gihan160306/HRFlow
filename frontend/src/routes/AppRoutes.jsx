@@ -36,6 +36,7 @@ const IncomePage = lazy(() => import('../features/income/IncomePage'));
 const PayrollSettingsPage = lazy(() => import('../features/payroll/PayrollSettingsPage'));
 const ReportsPage = lazy(() => import('../features/reports/ReportsPage'));
 const NotificationsPage = lazy(() => import('../features/notifications/NotificationsPage'));
+const MailboxPage = lazy(() => import('../features/mailbox/MailboxPage'));
 const CatalogPage = lazy(() => import('../features/catalog/CatalogPage'));
 
 import { ROLES } from '../utils/constants';
@@ -99,6 +100,7 @@ export function AppRoutes() {
           <Route path="/income" element={guard(<IncomePage />, { allowedRoles: [HR, MANAGER, EMPLOYEE], requireEmployee: true })} />
           <Route path="/reports" element={guard(<ReportsPage />, { allowedRoles: [ADMIN, HR, MANAGER] })} />
           <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/mailbox" element={<MailboxPage />} />
           <Route path="/catalog" element={<CatalogPage />} />
 
           {/* Payroll: theo grant VIEW/PREPARE/APPROVE/LOCK, không theo role */}

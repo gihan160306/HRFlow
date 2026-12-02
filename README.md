@@ -56,8 +56,9 @@ Nạp dữ liệu demo: tự động khi backend khởi động lần đầu (Fl
 biểu thuế, bảo hiểm, lịch lễ 2026–2027, lịch sử chấm công và 4 kỳ lương đã khóa (08–11/2026; kỳ 11/2026 do bộ nạp dữ liệu demo chốt sau khi khởi động).
 
 Email: hệ thống gửi email (đơn nghỉ/OT được duyệt hoặc từ chối, phiếu lương mới, cảnh báo hợp đồng sắp hết hạn) qua hàng đợi `email_log`.
-Khi phát triển/demo dùng **Mailpit** (hộp thư giả, đã có trong `docker compose`): xem thư tại `http://localhost:8025`, không gửi ra ngoài.
-Dùng SMTP thật: đặt `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_STARTTLS`, `MAIL_FROM`. Người dùng tắt nhận email trong mục Thông báo.
+Khi phát triển/demo dùng **Mailpit** (hộp thư giả, đã có trong `docker compose`), không gửi ra ngoài. Mỗi người xem thư của mình ở mục **Email** (trang Hộp thư, `/mailbox`):
+backend đọc Mailpit qua mạng nội bộ (`MAILBOX_API_URL`) và chỉ trả thư gửi tới email của tài khoản đang đăng nhập. Giao diện Mailpit `http://localhost:8025` (xem mọi thư) chỉ mở cho chính máy chủ để quản trị/kiểm thử.
+Dùng SMTP thật: đặt `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_SMTP_AUTH`, `MAIL_STARTTLS`, `MAIL_FROM`; để trống `MAILBOX_API_URL` và đặt `VITE_MAIL_URL` thành webmail của công ty. Người dùng tắt nhận email trong mục Thông báo.
 
 Bảo mật dữ liệu: CCCD và số tài khoản ngân hàng của nhân viên được **mã hóa AES-256-GCM** khi lưu CSDL (tự mã hóa dữ liệu cũ khi khởi động).
 

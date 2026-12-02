@@ -1,7 +1,7 @@
 # Enterprise HR & Automated Payroll System - docker compose (NFR-09)
 #
 # Chạy:            docker compose up -d --build
-# Kèm mail giả:    docker compose --profile dev up -d --build     (xem email tại http://localhost:8025)
+# Kèm mail giả:    docker compose --profile dev up -d --build     (mỗi người xem thư ở trang Hộp thư của HRFlow)
 # Xem trạng thái:  docker compose ps
 # Tắt, giữ dữ liệu: docker compose down
 # Tắt và XÓA dữ liệu: docker compose down -v   (xóa cả dữ liệu DB)
@@ -41,6 +41,9 @@ x-backend-env: &backend-env
   MAIL_FROM: ${MAIL_FROM:-no-reply@hnqmedia.com}
   MAIL_REDIRECT_TO: ${MAIL_REDIRECT_TO:-}
   MAIL_ENABLED: ${MAIL_ENABLED:-true}
+  # Trang Hộp thư trong HRFlow đọc thư từ Mailpit qua mạng nội bộ, mỗi người chỉ thấy thư gửi tới email của mình.
+  # Dùng SMTP thật thì đặt MAILBOX_API_URL= (trống) và VITE_MAIL_URL=<webmail>.
+  MAILBOX_API_URL: ${MAILBOX_API_URL-http://mailpit:8025}
   HRFLOW_APP_URL: ${HRFLOW_APP_URL:-http://localhost:3000}
   # Swagger UI / OpenAPI tại backend: mặc định tắt, bật bằng API_DOCS_ENABLED=true trong .env.
   API_DOCS_ENABLED: ${API_DOCS_ENABLED:-false}
@@ -100,7 +103,7 @@ services:
         # Mặc định /api/v1 (cùng origin, nginx proxy sang backend).
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-/api/v1}
         VITE_IDLE_TIMEOUT_MINUTES: ${VITE_IDLE_TIMEOUT_MINUTES:-15}
-        VITE_MAIL_URL: ${VITE_MAIL_URL:-http://localhost:8025}
+        VITE_MAIL_URL: ${VITE_MAIL_URL:-}
     restart: unless-stopped
     depends_on:
       backend:
@@ -114,13 +117,15 @@ services:
       retries: 6
       start_period: 10s
 
-  # Hộp thư giả để xem email (phiếu lương, cảnh báo hợp đồng) khi phát triển.
+  # Hộp thư giả nhận email (phiếu lương, cảnh báo hợp đồng) khi phát triển/demo.
+  # Người dùng xem thư của mình ở trang Hộp thư (backend lọc theo người đăng nhập), không mở thẳng Mailpit.
+  # Giao diện Mailpit (xem MỌI thư) chỉ mở cho chính máy chủ để quản trị/kiểm thử; máy khác trong mạng không vào được.
   mailpit:
     image: axllent/mailpit:latest
     restart: unless-stopped
     ports:
-      - "${MAILPIT_UI_PORT:-8025}:8025"   # giao diện web
-      - "${MAILPIT_SMTP_PORT:-1025}:1025" # SMTP
+      - "127.0.0.1:${MAILPIT_UI_PORT:-8025}:8025"   # giao diện web + API (chỉ máy chủ)
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025" # SMTP
 
 volumes:
   pgdata:

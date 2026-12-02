@@ -27,9 +27,9 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import logoSvg from '../assets/logo.svg';
 
-// Hộp thư email: mặc định là Mailpit (hộp thư giả khi demo). Triển khai thật đặt VITE_MAIL_URL
-// thành webmail của công ty (vd https://mail.google.com, https://outlook.office.com), cần build lại.
-const MAIL_URL = import.meta.env?.VITE_MAIL_URL || 'http://localhost:8025';
+// Email: mặc định mở trang Hộp thư trong HRFlow (mỗi người chỉ thấy thư của mình, đọc từ Mailpit khi demo).
+// Triển khai thật đặt VITE_MAIL_URL thành webmail của công ty (vd https://outlook.office.com) thì nút mở webmail, cần build lại.
+const MAIL_URL = import.meta.env?.VITE_MAIL_URL || '';
 
 const NAV_GROUPS = [
   {
@@ -89,7 +89,7 @@ const NAV_GROUPS = [
       { path: '/audit', label: 'Nhật ký hệ thống', icon: ScrollText, roles: ['ADMIN', 'HR'] },
       { path: '/catalog', label: 'Danh mục', icon: BookOpen },
       { path: '/notifications', label: 'Thông báo', icon: Bell },
-      { href: MAIL_URL, label: 'Email', icon: Mail },
+      MAIL_URL ? { href: MAIL_URL, label: 'Email', icon: Mail } : { path: '/mailbox', label: 'Email', icon: Mail },
     ],
   },
 ];

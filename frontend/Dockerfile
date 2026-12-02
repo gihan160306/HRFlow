@@ -13,7 +13,7 @@ ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 ARG VITE_IDLE_TIMEOUT_MINUTES=15
 ENV VITE_IDLE_TIMEOUT_MINUTES=$VITE_IDLE_TIMEOUT_MINUTES
 # Địa chỉ hộp thư mở từ nút "Email" ở sidebar (mặc định Mailpit; thật: https://mail.google.com...).
-ARG VITE_MAIL_URL=http://localhost:8025
+ARG VITE_MAIL_URL=
 ENV VITE_MAIL_URL=$VITE_MAIL_URL
 RUN npm run build
 
