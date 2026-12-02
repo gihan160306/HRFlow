@@ -4,7 +4,7 @@ import { USERS, addDays, call, codeOf, login, uniq, vnToday } from './helpers';
 function body(extra: Record<string, unknown> = {}) {
   const u = uniq();
   return {
-    code: `P${u}`, fullName: `Kiểm thử ${u}`, gender: 'MALE', dateOfBirth: '1995-04-12', employeeType: 'FULL_TIME', hireDate: '2026-11-02',
+    code: `P${u}`, fullName: `Kiểm thử ${u}`, gender: 'MALE', dateOfBirth: '1995-04-12', employeeType: 'FULL_TIME', hireDate: '2026-12-01',
     workEmail: `p${u}@hnqmedia.example`, wageRegion: 'REGION_I', departmentId: 3, jobTitleId: 7, managerId: 8, scheduleId: 1, ...extra,
   };
 }
@@ -54,17 +54,17 @@ test.describe('Hồ sơ nhân viên', () => {
     const chk = await call(request, 'GET', `/employees/${id}/onboarding-check`, hr);
     expect(chk.body.ready).toBe(false);
     expect(chk.body.missing.length).toBeGreaterThanOrEqual(4);
-    await call(request, 'POST', '/contracts', hr, { employeeId: id, contractNo: `HD-${uniq()}`, contractType: 'INDEFINITE', startDate: '2026-11-02', signedDate: '2026-11-02', baseSalary: 12000000, decisionRef: 'QD' });
-    await call(request, 'POST', `/employees/${id}/tax-profiles`, hr, { effectiveFrom: '2026-11-02', residency: 'RESIDENT', method: 'PROGRESSIVE', taxCode: `8${uniq().padStart(9, '1').slice(-9)}`, status: 'CONFIRMED' });
-    await call(request, 'POST', `/employees/${id}/insurance-profiles`, hr, { effectiveFrom: '2026-11-02', bhxh: true, bhyt: true, bhtn: true, insuranceSalary: 12000000, status: 'CONFIRMED' });
-    await call(request, 'PUT', `/approval-routes/${id}`, hr, { primaryApproverId: 8, effectiveFrom: '2026-11-02', note: 'kt' });
+    await call(request, 'POST', '/contracts', hr, { employeeId: id, contractNo: `HD-${uniq()}`, contractType: 'INDEFINITE', startDate: '2026-12-01', signedDate: '2026-12-01', baseSalary: 12000000, decisionRef: 'QD' });
+    await call(request, 'POST', `/employees/${id}/tax-profiles`, hr, { effectiveFrom: '2026-12-01', residency: 'RESIDENT', method: 'PROGRESSIVE', taxCode: `8${uniq().padStart(9, '1').slice(-9)}`, status: 'CONFIRMED' });
+    await call(request, 'POST', `/employees/${id}/insurance-profiles`, hr, { effectiveFrom: '2026-12-01', bhxh: true, bhyt: true, bhtn: true, insuranceSalary: 12000000, status: 'CONFIRMED' });
+    await call(request, 'PUT', `/approval-routes/${id}`, hr, { primaryApproverId: 8, effectiveFrom: '2026-12-01', note: 'kt' });
     const act = await call(request, 'POST', `/employees/${id}/activate`, hr);
     expect(act.status, JSON.stringify(act.body)).toBe(200);
     expect(act.body.summary.status).toBe('ACTIVE');
     expect((await call(request, 'POST', `/employees/${id}/activate`, hr)).status).toBe(409);
-    // quỹ phép được tự cấp cho nhân viên mới (vào làm 02/11 -> 2 ngày năm 2026)
+    // quỹ phép được tự cấp cho nhân viên mới (vào làm 01/12 -> 1 ngày năm 2026)
     const bal = await call(request, 'GET', `/leave-balances?employeeId=${id}`, hr);
-    expect(Number(bal.body[0].accruedDays)).toBe(2);
+    expect(Number(bal.body[0].accruedDays)).toBe(1);
   });
 
   test('EMP-36..38: sửa với version cũ -> 409; thiếu lý do -> 422; CCCD sai -> 422', async ({ request }) => {
@@ -122,7 +122,7 @@ test.describe('Hồ sơ nhân viên', () => {
     const hr = await login(request, USERS.hr);
     const mk = async (extra: Record<string, unknown>) => {
       const e = await call(request, 'POST', '/employees', hr, body());
-      return call(request, 'POST', '/contracts', hr, { employeeId: e.body.summary.id, contractNo: `HD-${uniq()}`, contractType: 'FIXED_TERM', startDate: '2026-11-02', endDate: '2027-11-01', signedDate: '2026-11-01', baseSalary: 12000000, decisionRef: 'QD', ...extra });
+      return call(request, 'POST', '/contracts', hr, { employeeId: e.body.summary.id, contractNo: `HD-${uniq()}`, contractType: 'FIXED_TERM', startDate: '2026-12-01', endDate: '2027-11-01', signedDate: '2026-12-01', baseSalary: 12000000, decisionRef: 'QD', ...extra });
     };
     expect((await mk({ baseSalary: 1000000 })).status).toBe(422);
     expect(codeOf(await mk({ endDate: '2031-11-01' }))).toBe('CONTRACT_TOO_LONG');
@@ -138,13 +138,13 @@ test.describe('Hồ sơ nhân viên', () => {
     const e = await call(request, 'POST', '/employees', hr, body());
     const id = e.body.summary.id;
     expect(codeOf(await call(request, 'POST', `/employees/${id}/salaries`, hr, { baseSalary: 2000000, effectiveFrom: '2026-12-01', reason: 'x' }))).toBe('BELOW_MIN_WAGE');
-    expect((await call(request, 'POST', `/employees/${id}/insurance-profiles`, hr, { effectiveFrom: '2026-11-02', bhxh: true, bhyt: true, bhtn: true, insuranceSalary: 500000, status: 'CONFIRMED' })).status).toBe(422);
-    expect((await call(request, 'POST', `/employees/${id}/insurance-profiles`, hr, { effectiveFrom: '2026-11-02', bhxh: true, bhyt: true, bhtn: true, insuranceSalary: 0, status: 'CONFIRMED' })).status).toBe(422);
-    expect(codeOf(await call(request, 'POST', `/employees/${id}/tax-profiles`, hr, { effectiveFrom: '2026-11-02', residency: 'RESIDENT', method: 'FLAT_10', commitment08: true, status: 'CONFIRMED' }))).toBe('COMMITMENT_DOC_REQUIRED');
-    expect((await call(request, 'POST', `/employees/${id}/tax-profiles`, hr, { effectiveFrom: '2026-11-02', residency: 'RESIDENT', method: 'PROGRESSIVE', taxCode: 'abc', status: 'CONFIRMED' })).status).toBe(422);
-    expect((await call(request, 'POST', `/employees/${id}/dependents`, hr, { fullName: 'Con', relationship: 'XYZ', validFrom: '2026-11-01' })).status).toBe(422);
-    expect((await call(request, 'POST', `/employees/${id}/dependents`, hr, { fullName: 'Con', relationship: 'CHILD', validFrom: '2026-11-01', verified: true })).status).toBe(422);
-    expect((await call(request, 'POST', `/employees/${id}/allowances`, hr, { allowanceTypeId: 1, amount: 730000, effectiveFrom: '2026-11-02', decisionRef: 'QD' })).status).toBe(201);
+    expect((await call(request, 'POST', `/employees/${id}/insurance-profiles`, hr, { effectiveFrom: '2026-12-01', bhxh: true, bhyt: true, bhtn: true, insuranceSalary: 500000, status: 'CONFIRMED' })).status).toBe(422);
+    expect((await call(request, 'POST', `/employees/${id}/insurance-profiles`, hr, { effectiveFrom: '2026-12-01', bhxh: true, bhyt: true, bhtn: true, insuranceSalary: 0, status: 'CONFIRMED' })).status).toBe(422);
+    expect(codeOf(await call(request, 'POST', `/employees/${id}/tax-profiles`, hr, { effectiveFrom: '2026-12-01', residency: 'RESIDENT', method: 'FLAT_10', commitment08: true, status: 'CONFIRMED' }))).toBe('COMMITMENT_DOC_REQUIRED');
+    expect((await call(request, 'POST', `/employees/${id}/tax-profiles`, hr, { effectiveFrom: '2026-12-01', residency: 'RESIDENT', method: 'PROGRESSIVE', taxCode: 'abc', status: 'CONFIRMED' })).status).toBe(422);
+    expect((await call(request, 'POST', `/employees/${id}/dependents`, hr, { fullName: 'Con', relationship: 'XYZ', validFrom: '2026-12-01' })).status).toBe(422);
+    expect((await call(request, 'POST', `/employees/${id}/dependents`, hr, { fullName: 'Con', relationship: 'CHILD', validFrom: '2026-12-01', verified: true })).status).toBe(422);
+    expect((await call(request, 'POST', `/employees/${id}/allowances`, hr, { allowanceTypeId: 1, amount: 730000, effectiveFrom: '2026-12-01', decisionRef: 'QD' })).status).toBe(201);
     expect((await call(request, 'POST', `/employees/${id}/allowances`, hr, { allowanceTypeId: 1, amount: 730000, effectiveFrom: '2026-12-01', decisionRef: 'QD' })).status).toBe(409);
     expect((await call(request, 'POST', `/employees/${id}/assignments`, hr, { departmentId: 3, jobTitleId: 7, managerId: id, effectiveFrom: '2026-12-01', reason: 'x' })).status).toBe(422);
   });
@@ -153,9 +153,9 @@ test.describe('Hồ sơ nhân viên', () => {
     const hr = await login(request, USERS.hr);
     const e = await call(request, 'POST', '/employees', hr, body());
     const id = e.body.summary.id;
-    expect(codeOf(await call(request, 'PUT', `/approval-routes/${id}`, hr, { primaryApproverId: id, effectiveFrom: '2026-11-02', note: 'x' }))).toBe('SELF_APPROVER');
-    expect(codeOf(await call(request, 'PUT', `/approval-routes/${id}`, hr, { primaryApproverId: 8, backupApproverId: 1, effectiveFrom: '2026-11-02', note: 'x' }))).toBe('BACKUP_DESIGNATION_REQUIRED');
-    expect((await call(request, 'PUT', `/approval-routes/${id}`, hr, { primaryApproverId: 8, backupApproverId: 1, backupDesignationRef: 'QD-UQ', effectiveFrom: '2026-11-02', note: 'x' })).status).toBe(200);
+    expect(codeOf(await call(request, 'PUT', `/approval-routes/${id}`, hr, { primaryApproverId: id, effectiveFrom: '2026-12-01', note: 'x' }))).toBe('SELF_APPROVER');
+    expect(codeOf(await call(request, 'PUT', `/approval-routes/${id}`, hr, { primaryApproverId: 8, backupApproverId: 1, effectiveFrom: '2026-12-01', note: 'x' }))).toBe('BACKUP_DESIGNATION_REQUIRED');
+    expect((await call(request, 'PUT', `/approval-routes/${id}`, hr, { primaryApproverId: 8, backupApproverId: 1, backupDesignationRef: 'QD-UQ', effectiveFrom: '2026-12-01', note: 'x' })).status).toBe(200);
   });
 
   test('GRA/ACC: grant trùng bị chặn, tách nhiệm vụ PREPARE/APPROVE, Admin không giữ grant, tài khoản KIOSK ràng buộc', async ({ request }) => {

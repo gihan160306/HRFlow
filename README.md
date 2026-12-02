@@ -30,7 +30,7 @@ Công nghệ:
 
 | Thành phần | Công nghệ |
 |---|---|
-| Backend | Java 21, Spring Boot 4.1.1, Spring Security (JWT), JdbcTemplate, Flyway (`V1`–`V30`) |
+| Backend | Java 21, Spring Boot 4.1.1, Spring Security (JWT), JdbcTemplate, Flyway (`V1`–`V31`) |
 | Database | PostgreSQL 16 (trigger khóa kỳ lương, ràng buộc hiệu lực theo ngày) |
 | Frontend | React 18, Vite 6, React Router 7, Tailwind CSS |
 | Job nền | `@Scheduled` trong backend: sinh phiếu lương PDF (30 giây/lần), bảo trì hằng ngày 00:05 (chốt nghỉ việc tới hạn, trạng thái hợp đồng, điều chuyển tương lai, cấp phép năm) |

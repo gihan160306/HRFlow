@@ -81,7 +81,7 @@ test.describe('Nghỉ phép', () => {
   test('LEA-44/47: không xin nghỉ cho ngày đã đi làm; HR điều chỉnh phép không âm, tối đa 60 ngày', async ({ request }) => {
     const t = await login(request, E(49));
     const hr = await login(request, USERS.hr);
-    const past = await call(request, 'POST', '/leave-requests?submit=true', t, lv({ startDate: '2026-11-10', endDate: '2026-11-10' }));
+    const past = await call(request, 'POST', '/leave-requests?submit=true', t, lv({ startDate: '2026-12-01', endDate: '2026-12-01' }));
     expect(codeOf(past)).toBe('ALREADY_WORKED');
     expect((await call(request, 'POST', '/leave-balances/adjust', hr, { employeeId: 49, year: 2026, deltaDays: -100, reason: 'x' })).status).toBe(422);
     expect(codeOf(await call(request, 'POST', '/leave-balances/adjust', hr, { employeeId: 49, year: 2026, deltaDays: -59, reason: 'x' }))).toBe('NEGATIVE_BALANCE');
@@ -157,17 +157,17 @@ test.describe('Tăng ca (OT)', () => {
   test('OT-41..47: OT ngoài lịch — trùng khoảng, trong giờ hành chính, tương lai, tách qua nửa đêm, tự xác minh', async ({ request }) => {
     const t = await login(request, E(57));
     const lead = await login(request, USERS.lead);
-    const a = await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-11-27T12:00:00Z', endAt: '2026-11-27T14:00:00Z', description: 'Hỗ trợ khách', evidence: 'Ticket #1' });
+    const a = await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-12-01T12:00:00Z', endAt: '2026-12-01T14:00:00Z', description: 'Hỗ trợ khách', evidence: 'Ticket #1' });
     expect(a.status).toBe(201);
     expect(a.body.minutes).toBe(120);
-    expect(codeOf(await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-11-27T12:00:00Z', endAt: '2026-11-27T14:00:00Z', description: 'Trùng', evidence: 'x' }))).toBe('OT_OVERLAP');
-    expect(codeOf(await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-11-26T02:00:00Z', endAt: '2026-11-26T04:00:00Z', description: 'Trong giờ làm', evidence: 'x' }))).toBe('OT_OVERLAPS_SCHEDULE');
+    expect(codeOf(await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-12-01T12:00:00Z', endAt: '2026-12-01T14:00:00Z', description: 'Trùng', evidence: 'x' }))).toBe('OT_OVERLAP');
+    expect(codeOf(await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-12-01T02:00:00Z', endAt: '2026-12-01T04:00:00Z', description: 'Trong giờ làm', evidence: 'x' }))).toBe('OT_OVERLAPS_SCHEDULE');
     expect((await call(request, 'POST', '/ot-unscheduled', t, { startAt: `${addDays(vnToday(), 3)}T12:00:00Z`, endAt: `${addDays(vnToday(), 3)}T14:00:00Z`, description: 'x', evidence: 'x' })).status).toBe(422);
-    const mid = await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-11-23T16:00:00Z', endAt: '2026-11-23T18:00:00Z', description: 'Qua nửa đêm', evidence: 'x' });
+    const mid = await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-12-01T16:00:00Z', endAt: '2026-12-01T18:00:00Z', description: 'Qua nửa đêm', evidence: 'x' });
     expect(mid.body.createdSegmentIds.length).toBe(2);
     expect((await call(request, 'POST', `/ot-unscheduled/${a.body.id}/confirm`, t, {})).status).toBe(403);
     expect((await call(request, 'POST', `/ot-unscheduled/${a.body.id}/reject`, lead, {})).status).toBe(422);
     expect((await call(request, 'POST', `/ot-unscheduled/${a.body.id}/confirm`, lead, { note: 'OK' })).body.status).toBe('CONFIRMED');
-    expect((await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-11-22T12:30:30Z', endAt: '2026-11-22T13:30:00Z', description: 'x', evidence: 'x' })).status).toBe(422);
+    expect((await call(request, 'POST', '/ot-unscheduled', t, { startAt: '2026-12-01T20:30:30Z', endAt: '2026-12-01T21:30:00Z', description: 'x', evidence: 'x' })).status).toBe(422);
   });
 });

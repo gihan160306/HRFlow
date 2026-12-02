@@ -70,7 +70,7 @@ test.describe('Kỳ lương, phiếu lương, adjustment, tham số, báo cáo',
     const lines = (await call(request, 'GET', '/payroll/periods/4/lines', await login(request, USERS.finance))).body;
     expect((await call(request, 'GET', `/payroll/lines/${lines[0].id}`, emp)).status).toBe(403);
     const mine = (await call(request, 'GET', '/payslips/me', emp)).body;
-    expect(mine.length).toBe(3);
+    expect(mine.length).toBe(4); // 08, 09, 10 và 11/2026 (kỳ 11 đã khóa ở dữ liệu demo V31)
     expect(mine[0].month).toBeGreaterThan(mine[mine.length - 1].month);
     expect((await call(request, 'GET', `/payslips/${mine[0].id}`, emp)).status).toBe(200);
     const pdf = await call(request, 'GET', `/payslips/${mine[0].id}/pdf`, emp);
@@ -87,7 +87,8 @@ test.describe('Kỳ lương, phiếu lương, adjustment, tham số, báo cáo',
     const hr = await login(request, USERS.hr);
     const dir = await login(request, USERS.director);
     const a = (extra: Record<string, unknown>) => call(request, 'POST', '/payroll/adjustments', hr, { originPeriodId: 4, employeeId: 9, adjType: 'GROSS', amount: 500000, taxClass: 'TAXABLE', reason: 'Truy lĩnh', evidence: 'QD-01', sourceRef: `ADJ-${uniq()}`, ...extra });
-    expect((await a({ originPeriodId: 1 })).status).toBe(409);
+    // Kỳ gốc chưa khóa (kỳ tháng kế tiếp, DRAFT) -> 409; kỳ 11/2026 đã khóa ở dữ liệu demo nên không dùng được nữa.
+    expect((await a({ originPeriodId: await openFuturePeriod(request, hr) })).status).toBe(409);
     expect((await a({ amount: 0 })).status).toBe(422);
     expect(codeOf(await a({ adjType: 'NET', amount: -999999999 }))).toBe('ADJUSTMENT_TOO_LARGE');
     expect((await a({ adjType: 'LUNG_TUNG' })).status).toBe(422);

@@ -1564,6 +1564,7 @@ Không sửa migration đã chạy. Các chênh lệch dưới đây được x�
 | `V28__widen_encrypted_columns.sql` | Nới `employee.national_id`, `employee.bank_account_no` lên varchar(255) để lưu dữ liệu mã hóa AES-256-GCM |
 | `V29__demo_complete_nov_and_early_dec.sql` | Hoàn thiện dữ liệu chấm công/nghỉ phép demo tháng 11 và đầu tháng 12/2026 |
 | `V30__photo_retention_review_and_password_reset_request.sql` | DEC-11: `attendance_photo.content` cho phép NULL + `purged_at` (+ chk, chỉ mục) để xóa ảnh quá 3 tháng; tạo `photo_review_batch`, `photo_review_item` (hậu kiểm ảnh); tạo `password_reset_request` (HR đề nghị – Admin đặt lại mật khẩu) |
+| `V31__demo_confirm_nov_and_payroll_nov_job.sql` | Dữ liệu demo: HR/Finance xác nhận (mô phỏng) hồ sơ bảo hiểm, thuế, phụ cấp có hiệu lực trong 11/2026 của NV### và tham số `PIT_FLAT_10_*` (các "điểm mở" V23 để lại cho kỳ 11); tạo job `DEMO_PAYROLL_HISTORY` tháng 11 để `DemoPayrollHistorySeeder` chốt công, tính, đối soát, duyệt, khóa kỳ 11/2026 (chưa đánh dấu đã chi trả vì ngày chi trả 04/12/2026). Chấm công, nghỉ phép 01–02/12 đã có từ `V29` |
 
 **Lưu ý khi áp dụng:** V16 xóa toàn bộ dữ liệu của schema cũ. Backend hiện đã truy vấn theo schema mới (đã đối chiếu cột `INSERT/UPDATE` với V17); DB dev cũ cần xóa volume hoặc chấp nhận V16 xóa dữ liệu khi chạy Flyway.
 
