@@ -33,7 +33,7 @@ test.describe.serial('Hậu kiểm ảnh chấm công (HR)', () => {
     let ok = 0;
     for (let n = 5; n <= 100 && ok < 3; n++) {
       if (skip.has(n)) continue;
-      if (await punch(request, kiosk, `nv${String(n).padStart(3, '0')}@hnqmedia.example`)) ok++;
+      if (await punch(request, kiosk, `nv${String(n).padStart(3, '0')}@hnqmedia.com`)) ok++;
     }
     // Cần ít nhất một lượt chấm hôm nay còn ảnh để lấy mẫu
     test.skip(ok === 0, 'Không giả lập được lượt chấm nào hôm nay (nhân viên đã chấm đủ) – chạy lại trên CSDL demo sạch');

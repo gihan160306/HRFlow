@@ -55,40 +55,40 @@ s, b = call('GET', '/email-logs?size=100000', hr); check('EM-07', 'size email b�
 s, b = call('GET', '/email-logs'); check('EM-08', 'Không đăng nhập xem nhật ký email -> 401', s == 401, s)
 s, b = call('GET', '/email-logs?size=5', hr)
 check('EM-09', 'Nhật ký email không trả nội dung thư (body)', s == 200 and all('body' not in x for x in b['content']), '')
-s, b = call('GET', '/notifications/preferences', login('nv020@hnqmedia.example')); check('EM-10', 'Mặc định bật nhận email khi chưa chọn', b['emailEnabled'] is True, b)
+s, b = call('GET', '/notifications/preferences', login('nv020@hnqmedia.com')); check('EM-10', 'Mặc định bật nhận email khi chưa chọn', b['emailEnabled'] is True, b)
 
 # sự kiện -> email: gửi đơn nghỉ (Lead nhận), duyệt (nhân viên nhận)
-t = login('nv044@hnqmedia.example')
+t = login('nv044@hnqmedia.com')
 s, l = call('POST', '/leave-requests?submit=true', t, dict(leaveTypeId=3, unit='FULL_DAY', startDate='2026-12-14', endDate='2026-12-14', reason='email'))
-e1 = wait_email('nv008@hnqmedia.example', 'Đơn nghỉ chờ duyệt')
+e1 = wait_email('nv008@hnqmedia.com', 'Đơn nghỉ chờ duyệt')
 check('EM-11', 'Gửi đơn nghỉ -> người duyệt (Lead) nhận email "Đơn nghỉ chờ duyệt"', e1 is not None, e1)
 s, b = call('POST', f"/leave-requests/{l['id']}/approve", lead, {'reason': 'ok'})
-e2 = wait_email('nv044@hnqmedia.example', 'Đơn nghỉ được duyệt')
+e2 = wait_email('nv044@hnqmedia.com', 'Đơn nghỉ được duyệt')
 check('EM-12', 'Duyệt đơn -> nhân viên nhận email "Đơn nghỉ được duyệt"', e2 is not None, e2)
 check('EM-13', 'Email gửi thành công ngay lần đầu (attempts = 1, không lỗi)', e2 is not None and e2['attempts'] == 1 and not e2['lastError'], e2)
 s, l2 = call('POST', '/leave-requests?submit=true', t, dict(leaveTypeId=3, unit='FULL_DAY', startDate='2026-12-15', endDate='2026-12-15', reason='từ chối'))
 call('POST', f"/leave-requests/{l2['id']}/reject", lead, {'reason': 'Trùng lịch dự án'})
-e3 = wait_email('nv044@hnqmedia.example', 'Đơn nghỉ bị từ chối')
+e3 = wait_email('nv044@hnqmedia.com', 'Đơn nghỉ bị từ chối')
 check('EM-14', 'Từ chối đơn -> nhân viên nhận email "Đơn nghỉ bị từ chối"', e3 is not None, e3)
 
 # tắt nhận email
-t45 = login('nv045@hnqmedia.example')
+t45 = login('nv045@hnqmedia.com')
 call('PUT', '/notifications/preferences', t45, {'emailEnabled': False})
 s, b = call('GET', '/notifications/preferences', t45); check('EM-15', 'Người dùng tắt nhận email được lưu', b['emailEnabled'] is False, b)
-before = int(sql("SELECT count(*) FROM email_log WHERE recipient = 'nv045@hnqmedia.example'"))
+before = int(sql("SELECT count(*) FROM email_log WHERE recipient = 'nv045@hnqmedia.com'"))
 s, l3 = call('POST', '/leave-requests?submit=true', t45, dict(leaveTypeId=3, unit='FULL_DAY', startDate='2026-12-16', endDate='2026-12-16', reason='opt-out'))
 call('POST', f"/leave-requests/{l3['id']}/approve", lead, {'reason': 'ok'})
 time.sleep(15)
-after = int(sql("SELECT count(*) FROM email_log WHERE recipient = 'nv045@hnqmedia.example'"))
+after = int(sql("SELECT count(*) FROM email_log WHERE recipient = 'nv045@hnqmedia.com'"))
 s, n = call('GET', '/notifications?size=5', t45)
 check('EM-16', 'Đã tắt nhận email: vẫn có thông báo trong ứng dụng nhưng không có email mới', after == before and any('duyệt' in x['title'].lower() for x in n['content']), (before, after))
 call('PUT', '/notifications/preferences', t45, {'emailEnabled': True})
 s, l4 = call('POST', '/leave-requests?submit=true', t45, dict(leaveTypeId=3, unit='FULL_DAY', startDate='2026-12-17', endDate='2026-12-17', reason='bật lại'))
 call('POST', f"/leave-requests/{l4['id']}/approve", lead, {'reason': 'ok'})
-check('EM-17', 'Bật lại nhận email: email được gửi tiếp', wait_email('nv045@hnqmedia.example', 'Đơn nghỉ được duyệt') is not None, '')
+check('EM-17', 'Bật lại nhận email: email được gửi tiếp', wait_email('nv045@hnqmedia.com', 'Đơn nghỉ được duyệt') is not None, '')
 
 # nội dung thư trong CSDL
-body = sql("SELECT body FROM email_log WHERE recipient = 'nv044@hnqmedia.example' AND subject LIKE '%được duyệt%' ORDER BY id DESC LIMIT 1")
+body = sql("SELECT body FROM email_log WHERE recipient = 'nv044@hnqmedia.com' AND subject LIKE '%được duyệt%' ORDER BY id DESC LIMIT 1")
 check('EM-18', 'Thư có lời chào, nội dung và nút mở HRFlow', 'Xin chào' in body and 'Mở HRFlow' in body and 'href="http://localhost:3000/leave-requests/me"' in body, body[:120])
 check('EM-19', 'Thư không chứa mật khẩu/token', 'password' not in body.lower() and 'eyJ' not in body, '')
 n_hr = int(sql("SELECT count(*) FROM user_account WHERE role = 'HR' AND status = 'ACTIVE'"))
@@ -101,7 +101,7 @@ if msgs is not None:
     subjects = [m['Subject'] for m in msgs['messages']]
     check('EM-23', 'Mailpit (hộp thư giả) nhận được email "Đơn nghỉ được duyệt"', any('Đơn nghỉ được duyệt' in x for x in subjects), subjects[:3])
     to = [m['To'][0]['Address'] for m in msgs['messages']]
-    check('EM-24', 'Mailpit nhận thư gửi đúng người nhận (nv044)', 'nv044@hnqmedia.example' in to, to[:3])
+    check('EM-24', 'Mailpit nhận thư gửi đúng người nhận (nv044)', 'nv044@hnqmedia.com' in to, to[:3])
 else:
     check('EM-23', 'Mailpit không chạy: bỏ qua kiểm tra hộp thư giả', True, 'không truy cập được ' + MAILPIT)
 
@@ -109,7 +109,7 @@ else:
 u = 'ENC' + TS
 nid, bank = '079' + TS.zfill(9), '9' + TS.zfill(11)
 s, b = call('POST', '/employees', hr, dict(code=u, fullName='Mã Hóa Thử', employeeType='FULL_TIME', hireDate='2026-11-02', wageRegion='REGION_I', departmentId=3, jobTitleId=7,
-                                         workEmail=f'{u.lower()}@hnqmedia.example', nationalId=nid, bankName='VCB', bankAccountNo=bank))
+                                         workEmail=f'{u.lower()}@hnqmedia.com', nationalId=nid, bankName='VCB', bankAccountNo=bank))
 eid = b['summary']['id'] if s == 201 else None
 check('ENC-01', 'Tạo nhân viên có CCCD và số tài khoản', s == 201 and b['nationalId'] == nid and b['bankAccountNo'] == bank, (s, b.get('nationalId')))
 raw = sql(f"SELECT national_id || '|' || bank_account_no FROM employee WHERE id = {eid}").split('|')
@@ -121,7 +121,7 @@ s, d = call('GET', f'/employees/{eid}', lead); check('ENC-06', 'Manager (không 
 s, d = call('GET', '/employees/10', lead); check('ENC-07', 'Manager xem nhân viên team: ẩn CCCD/STK (BASIC)', d['nationalId'] is None and d['bankAccountNo'] is None, '')
 s, d = call('GET', f'/employees/{eid}', adm); check('ENC-08', 'Admin xem hồ sơ: không có CCCD/STK (MINIMAL)', 'nationalId' not in d or d.get('nationalId') is None, '')
 s, b = call('POST', '/employees', hr, dict(code=u + 'B', fullName='Trùng CCCD', employeeType='FULL_TIME', hireDate='2026-11-02', wageRegion='REGION_I', departmentId=3, jobTitleId=7,
-                                         workEmail=f'{u.lower()}b@hnqmedia.example', nationalId=nid))
+                                         workEmail=f'{u.lower()}b@hnqmedia.com', nationalId=nid))
 check('ENC-09', 'Trùng CCCD (đã mã hóa) vẫn bị chặn 409 nhờ mã hóa xác định', s == 409, (s, code(b)))
 s, d0 = call('GET', f'/employees/{eid}', hr)
 nid2 = '079' + str(int(TS) + 1).zfill(9)
@@ -142,7 +142,7 @@ check('ENC-16', 'Mọi CCCD/STK trong CSDL đều đã mã hóa (không còn b�
 check('ENC-17', 'Không có CCCD dạng số rõ nào còn xuất hiện trong bảng employee', int(sql("SELECT count(*) FROM employee WHERE national_id ~ '^[0-9]{9,12}$'")) == 0, '')
 s, lst = call('GET', '/employees?size=5', hr)
 check('ENC-18', 'Danh sách nhân viên không lộ CCCD/STK', all('nationalId' not in x and 'bankAccountNo' not in x for x in lst['content']), '')
-s, b = call('POST', '/employees', hr, dict(code=u + 'C', fullName='Không CCCD', employeeType='FULL_TIME', hireDate='2026-11-02', wageRegion='REGION_I', departmentId=3, jobTitleId=7, workEmail=f'{u.lower()}c@hnqmedia.example'))
+s, b = call('POST', '/employees', hr, dict(code=u + 'C', fullName='Không CCCD', employeeType='FULL_TIME', hireDate='2026-11-02', wageRegion='REGION_I', departmentId=3, jobTitleId=7, workEmail=f'{u.lower()}c@hnqmedia.com'))
 check('ENC-19', 'Nhân viên không có CCCD/STK: lưu NULL (không mã hóa chuỗi rỗng)', s == 201 and sql(f"SELECT coalesce(national_id,'NULL') FROM employee WHERE id = {b['summary']['id']}") == 'NULL', s)
 
 summary('email_crypto')

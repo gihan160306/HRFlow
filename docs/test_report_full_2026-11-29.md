@@ -271,13 +271,13 @@ chiều 29/11 sau khi sửa (350/350 đạt). “—” là ca chưa có ở l�
 
 | Mã | Nội dung kiểm tra | Lần 1 | Lần 2 | Ghi chú lần 1 |
 |---|---|---|---|---|
-| AUTH-01 | Đăng nhập đúng admin@hnqmedia.example | ✅ | ✅ |  |
-| AUTH-01 | Đăng nhập đúng nv004@hnqmedia.example | ✅ | ✅ |  |
-| AUTH-01 | Đăng nhập đúng nv001@hnqmedia.example | ✅ | ✅ |  |
-| AUTH-01 | Đăng nhập đúng nv003@hnqmedia.example | ✅ | ✅ |  |
-| AUTH-01 | Đăng nhập đúng nv008@hnqmedia.example | ✅ | ✅ |  |
-| AUTH-01 | Đăng nhập đúng nv009@hnqmedia.example | ✅ | ✅ |  |
-| AUTH-01 | Đăng nhập đúng kiosk.letan@hnqmedia.example | ✅ | ✅ |  |
+| AUTH-01 | Đăng nhập đúng admin@hnqmedia.com | ✅ | ✅ |  |
+| AUTH-01 | Đăng nhập đúng nv004@hnqmedia.com | ✅ | ✅ |  |
+| AUTH-01 | Đăng nhập đúng nv001@hnqmedia.com | ✅ | ✅ |  |
+| AUTH-01 | Đăng nhập đúng nv003@hnqmedia.com | ✅ | ✅ |  |
+| AUTH-01 | Đăng nhập đúng nv008@hnqmedia.com | ✅ | ✅ |  |
+| AUTH-01 | Đăng nhập đúng nv009@hnqmedia.com | ✅ | ✅ |  |
+| AUTH-01 | Đăng nhập đúng kiosk.letan@hnqmedia.com | ✅ | ✅ |  |
 | AUTH-02 | Email không phân biệt hoa thường | ✅ | ✅ |  |
 | AUTH-03 | Sai mật khẩu -> 401 INVALID_CREDENTIALS | ✅ | ✅ |  |
 | AUTH-04 | Email không tồn tại -> cùng thông báo (không lộ tài khoản) | ✅ | ✅ |  |
@@ -449,7 +449,7 @@ chiều 29/11 sau khi sửa (350/350 đạt). “—” là ca chưa có ở l�
 | EMP-42 | Nghỉ việc tương lai: trạng thái vẫn ACTIVE tới ngày nghỉ | ❌ | ✅ | status=TERMINATED ngay lập tức dù ngày nghỉ 31/12 (lương/chấm công tháng 12 có thể bị loại) |
 | EMP-43 | Nghỉ việc tương lai: vẫn đăng nhập được (BUG-13) | ✅ | ✅ |  |
 | EMP-44 | Nghỉ việc tương lai: HĐ vẫn hiệu lực đến ngày nghỉ | ❌ | ✅ | HĐ chuyển TERMINATED ngay |
-| EMP-45 | Tạo NV trùng email công việc khác hoa/thường (NV001@HNQMEDIA.EXAMPLE) | ❌ | ✅ | 201 – nhận trùng; sau này cấp tài khoản sẽ lỗi 409 vì so sánh lower() |
+| EMP-45 | Tạo NV trùng email công việc khác hoa/thường (NV001@HNQMEDIA.COM) | ❌ | ✅ | 201 – nhận trùng; sau này cấp tài khoản sẽ lỗi 409 vì so sánh lower() |
 | ACC-08b | NV dùng MK tạm gọi API nghiệp vụ -> 403 PASSWORD_CHANGE_REQUIRED | — | ✅ | Ca bổ sung ở lần 2 |
 | ACC-08c | NV đổi MK tạm thành công | — | ✅ | Ca bổ sung ở lần 2 |
 

@@ -23,7 +23,7 @@ test.describe('Xác thực và phiên đăng nhập', () => {
   }
 
   test('AUTH-02: email không phân biệt hoa thường', async ({ request }) => {
-    const res = await request.post(`${API}/auth/login`, { data: { email: 'NV009@HNQMEDIA.EXAMPLE', password: PASSWORD } });
+    const res = await request.post(`${API}/auth/login`, { data: { email: 'NV009@HNQMEDIA.COM', password: PASSWORD } });
     expect(res.status()).toBe(200);
   });
 
@@ -58,7 +58,7 @@ test.describe('Xác thực và phiên đăng nhập', () => {
   });
 
   test('AUTH-09/10: sai 5 lần khóa tạm tài khoản, mật khẩu đúng vẫn bị chặn và báo số phút còn lại', async ({ request }) => {
-    const email = 'nv052@hnqmedia.example';
+    const email = 'nv052@hnqmedia.com';
     let last: any;
     for (let i = 0; i < 5; i++) last = await call(request, 'POST', '/auth/login', null, { email, password: 'wrong' });
     expect(codeOf(last)).toBe('ACCOUNT_TEMP_LOCKED');
@@ -91,7 +91,7 @@ test.describe('Xác thực và phiên đăng nhập', () => {
   });
 
   test('AUTH-18/19: đăng xuất thu hồi token (và mọi phiên cũ)', async ({ request }) => {
-    const email = 'nv051@hnqmedia.example';
+    const email = 'nv051@hnqmedia.com';
     const t1 = await login(request, email);
     forget(email);
     const t2 = await login(request, email);
@@ -102,7 +102,7 @@ test.describe('Xác thực và phiên đăng nhập', () => {
   });
 
   test('AUTH-20..24: đổi mật khẩu (sai MK hiện tại, chính sách, thành công, thu hồi token cũ, không dùng lại)', async ({ request }) => {
-    const email = 'nv053@hnqmedia.example';
+    const email = 'nv053@hnqmedia.com';
     const t = await login(request, email);
     expect(codeOf(await call(request, 'POST', '/auth/change-password', t, { currentPassword: 'sai', newPassword: 'Abcdef@1234' }))).toBe('CURRENT_PASSWORD_INVALID');
     expect(codeOf(await call(request, 'POST', '/auth/change-password', t, { currentPassword: PASSWORD, newPassword: 'abc' }))).toBe('PASSWORD_POLICY');
@@ -123,7 +123,7 @@ test.describe('Xác thực và phiên đăng nhập', () => {
     const admin = await login(request, USERS.admin);
     const hr = await login(request, USERS.hr);
     const accs = await call(request, 'GET', '/accounts', admin);
-    const acc = accs.body.find((a: any) => a.email === 'nv054@hnqmedia.example');
+    const acc = accs.body.find((a: any) => a.email === 'nv054@hnqmedia.com');
     const reset = await resetViaRequest(request, admin, hr, acc, 'Kiểm thử Playwright');
     expect(reset.status).toBe(200);
     const tmp = reset.body.temporaryPassword;
@@ -145,7 +145,7 @@ test.describe('Xác thực và phiên đăng nhập', () => {
     const hr = await login(request, USERS.hr);
     const emp = await login(request, USERS.emp);
     const accs = await call(request, 'GET', '/accounts', admin);
-    const acc = accs.body.find((a: any) => a.email === 'nv099@hnqmedia.example');
+    const acc = accs.body.find((a: any) => a.email === 'nv099@hnqmedia.com');
     // Admin không đặt lại trực tiếp cho tài khoản nhân viên
     const direct = await call(request, 'POST', `/accounts/${acc.id}/reset-password`, admin, { reason: 'thử' });
     expect(direct.status).toBe(422);

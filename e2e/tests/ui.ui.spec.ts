@@ -3,7 +3,7 @@ import { PASSWORD, USERS } from './helpers';
 
 async function uiLogin(page: Page, email: string, password = PASSWORD, waitForHome = true) {
   await page.goto('/login');
-  await page.getByPlaceholder('ten@congty.vn').fill(email);
+  await page.getByPlaceholder('manv@congty.com').fill(email);
   await page.getByPlaceholder('••••••••').fill(password);
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
   // Chờ đăng nhập xong (token đã lưu) rồi mới điều hướng tiếp
@@ -19,7 +19,7 @@ test.describe('Giao diện – đăng nhập và phân quyền', () => {
 
   test('UI-01b: email sai định dạng báo lỗi', async ({ page }) => {
     await page.goto('/login');
-    await page.getByPlaceholder('ten@congty.vn').fill('abc');
+    await page.getByPlaceholder('manv@congty.com').fill('abc');
     await page.getByPlaceholder('••••••••').fill('x');
     await page.getByRole('button', { name: 'Đăng nhập' }).click();
     await expect(page.getByText(/không đúng định dạng/)).toBeVisible();
@@ -131,7 +131,7 @@ test.describe('Giao diện – các trang chính của HR', () => {
     const u = Date.now() % 100000000;
     const res = await request.post('/api/v1/employees', {
       headers: { Authorization: `Bearer ${hr}` },
-      data: { code: `XS${u}`, fullName: '<img src=x onerror="window.__xss=1">', employeeType: 'FULL_TIME', hireDate: '2026-11-02', wageRegion: 'REGION_I', departmentId: 3, jobTitleId: 7, workEmail: `xs${u}@hnqmedia.example` },
+      data: { code: `XS${u}`, fullName: '<img src=x onerror="window.__xss=1">', employeeType: 'FULL_TIME', hireDate: '2026-11-02', wageRegion: 'REGION_I', departmentId: 3, jobTitleId: 7, workEmail: `xs${u}@hnqmedia.com` },
     });
     const id = (await res.json()).summary.id;
     await uiLogin(page, USERS.hr);
@@ -149,7 +149,7 @@ test.describe('Giao diện – các trang chính của HR', () => {
   });
 
   test('UI-16: nhân viên tạo đơn nghỉ phép qua giao diện', async ({ page }) => {
-    await uiLogin(page, 'nv044@hnqmedia.example');
+    await uiLogin(page, 'nv044@hnqmedia.com');
     await page.goto('/leave');
     await page.getByRole('button', { name: /Tạo đơn nghỉ phép/ }).first().click();
     await expect(page.getByRole('dialog').or(page.locator('form')).first()).toBeVisible();

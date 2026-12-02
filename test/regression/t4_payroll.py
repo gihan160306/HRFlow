@@ -23,7 +23,7 @@ def sql(q):
 
 SETUP = """
 INSERT INTO payroll_period(period_year, period_month, start_date, end_date, pay_date, status, payment_status, created_by)
-SELECT 2026, 7, '2026-07-01', '2026-07-31', '2026-08-05', 'DRAFT', 'UNPAID', (SELECT id FROM user_account WHERE email = 'nv004@hnqmedia.example')
+SELECT 2026, 7, '2026-07-01', '2026-07-31', '2026-08-05', 'DRAFT', 'UNPAID', (SELECT id FROM user_account WHERE email = 'nv004@hnqmedia.com')
 WHERE NOT EXISTS (SELECT 1 FROM payroll_period WHERE period_year = 2026 AND period_month = 7);
 INSERT INTO attendance_record(employee_id, work_date, check_in_at, check_out_at, method, scheduled_minutes, worked_minutes, status, confirmed_by, confirmed_at, note)
 SELECT e.id, d::date, (d::date + wd.morning_start) AT TIME ZONE 'Asia/Ho_Chi_Minh',
@@ -69,7 +69,7 @@ s, b = call('POST', f'/payroll/periods/{P}/calculate', hr)
 check('PAY-07', 'Tính lương khi chưa chốt công -> 422', s == 422 and code(b) == 'TIMESHEET_NOT_CLOSED', (s, b))
 s, b = call('POST', f'/payroll/periods/{P}/close-timesheet', dir_); check('PAY-08', 'Giám đốc chốt công -> 403', s == 403, s)
 s, b = call('POST', f'/payroll/periods/{P}/close-timesheet', hr); check('PAY-09', 'HR chốt công kỳ 07', s == 200 and b['timesheetClosed'], (s, str(b)[:300]))
-s, b = call('POST', '/attendance/adjustments', login('nv020@hnqmedia.example'), {'workDate': '2026-07-10', 'method': 'MANUAL',
+s, b = call('POST', '/attendance/adjustments', login('nv020@hnqmedia.com'), {'workDate': '2026-07-10', 'method': 'MANUAL',
             'proposedCheckIn': '2026-07-10T01:00:00Z', 'proposedCheckOut': '2026-07-10T10:00:00Z', 'reason': 'x', 'evidence': 'y'})
 check('PAY-10', 'Sau chốt công: sửa công tháng 07 -> 409 PERIOD_FROZEN', s == 409, (s, code(b)))
 s, b = call('POST', f'/payroll/periods/{P}/reopen-timesheet', hr, {'reason': 'Mở lại kiểm thử'})
@@ -125,7 +125,7 @@ my = next((x for x in mine if (x.get('month') or x.get('periodMonth')) == 7), No
 if my:
     s, b = call('GET', f"/payslips/{my['id']}", emp); check('PS-03', 'Xem chi tiết phiếu lương', s == 200, s)
     s, b = call('GET', f"/payslips/{my['id']}/pdf", emp); check('PS-04', 'Tải PDF phiếu lương', s == 200 and isinstance(b, bytes) and b[:4] == b'%PDF', s)
-    other = login('nv020@hnqmedia.example')
+    other = login('nv020@hnqmedia.com')
     s, b = call('GET', f"/payslips/{my['id']}", other); check('PS-05', 'NV khác xem phiếu lương -> 404', s == 404, s)
     s, b = call('GET', f"/payslips/{my['id']}/pdf", other); check('PS-06', 'NV khác tải PDF -> 404', s == 404, s)
     s, b = call('GET', f"/payslips/{my['id']}", adm); check('PS-07', 'Admin xem phiếu lương -> 403/404', s in (403, 404), s)

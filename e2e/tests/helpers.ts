@@ -2,14 +2,14 @@ import { APIRequestContext, expect } from '@playwright/test';
 
 export const PASSWORD = 'password123';
 export const USERS = {
-  admin: 'admin@hnqmedia.example',
-  hr: 'nv004@hnqmedia.example', // HR Lead: grant VIEW, PREPARE
-  director: 'nv001@hnqmedia.example', // grant APPROVE
-  finance: 'nv003@hnqmedia.example', // grant VIEW, LOCK
-  ops: 'nv002@hnqmedia.example', // Operations Manager (người dự phòng)
-  lead: 'nv008@hnqmedia.example', // Content Lead, duyệt cho team NV009–NV057
-  emp: 'nv009@hnqmedia.example',
-  kiosk: 'kiosk.letan@hnqmedia.example',
+  admin: 'admin@hnqmedia.com',
+  hr: 'nv004@hnqmedia.com', // HR Lead: grant VIEW, PREPARE
+  director: 'nv001@hnqmedia.com', // grant APPROVE
+  finance: 'nv003@hnqmedia.com', // grant VIEW, LOCK
+  ops: 'nv002@hnqmedia.com', // Operations Manager (người dự phòng)
+  lead: 'nv008@hnqmedia.com', // Content Lead, duyệt cho team NV009–NV057
+  emp: 'nv009@hnqmedia.com',
+  kiosk: 'kiosk.letan@hnqmedia.com',
 } as const;
 
 export const API = '/api/v1';

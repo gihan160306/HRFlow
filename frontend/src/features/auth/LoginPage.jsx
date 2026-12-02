@@ -39,7 +39,7 @@ export function LoginPage() {
       return;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      setError('Email không đúng định dạng (ví dụ: ten@congty.vn).');
+      setError('Email không đúng định dạng (ví dụ: manv@congty.com).');
       return;
     }
     setIsLoading(true);
@@ -70,7 +70,7 @@ export function LoginPage() {
           label="Địa chỉ Email"
           type="email"
           icon={Mail}
-          placeholder="ten@congty.vn"
+          placeholder="manv@congty.com"
           autoComplete="username"
           value={email}
           onChange={(e) => setEmail(e.target.value)}

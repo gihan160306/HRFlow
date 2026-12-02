@@ -15,7 +15,7 @@ JPEG = base64.b64encode(bytes.fromhex(
     'ffd8ffe000104a46494600010100000100010000ffdb004300080606070605080707070909080a0c140d0c0b0b0c1912130f141d1a1f1e1d1a1c1c20242e2720222c231c1c2837292c30313434341f27393d38323c2e333432ffc0000b080001000101011100ffc4001f0000010501010101010100000000000000000102030405060708090a0bffc400b5100002010303020403050504040000017d01020300041105122131410613516107227114328191a1082342b1c11552d1f02433627282090a161718191a25262728292a3435363738393a434445464748494a535455565758595a636465666768696a737475767778797a838485868788898a92939495969798999aa2a3a4a5a6a7a8a9aab2b3b4b5b6b7b8b9bac2c3c4c5c6c7c8c9cad2d3d4d5d6d7d8d9dae1e2e3e4e5e6e7e8e9eaf1f2f3f4f5f6f7f8f9faffda0008010100003f00fbd3ffd9')).decode()
 
 results = []
-KIOSK2 = 'kiosk.test%d@hnqmedia.example' % int(time.time())
+KIOSK2 = 'kiosk.test%d@hnqmedia.com' % int(time.time())
 def call(method, path, token=None, body=None):
     req = urllib.request.Request(BASE + path, method=method,
                                  data=None if body is None else json.dumps(body).encode(),
@@ -40,12 +40,12 @@ def login(email):
     assert s == 200, (email, s, b)
     return b['token'], b
 
-emp, _ = login('nv009@hnqmedia.example')
-emp2, _ = login('nv010@hnqmedia.example')
-emp3, _ = login('nv011@hnqmedia.example')
-hr, _ = login('nv004@hnqmedia.example')
-admin, _ = login('admin@hnqmedia.example')
-kiosk, kb = login('kiosk.letan@hnqmedia.example')
+emp, _ = login('nv009@hnqmedia.com')
+emp2, _ = login('nv010@hnqmedia.com')
+emp3, _ = login('nv011@hnqmedia.com')
+hr, _ = login('nv004@hnqmedia.com')
+admin, _ = login('admin@hnqmedia.com')
+kiosk, kb = login('kiosk.letan@hnqmedia.com')
 
 check('KIOSK login: role KIOSK, gắn điểm quầy', kb['user']['role'] == 'KIOSK' and kb['user']['attendancePointName'], kb['user'])
 from datetime import datetime, timezone
@@ -85,7 +85,7 @@ s, p = call('POST', '/kiosk/punch', kiosk, {'scanId': sc['scanId'], 'photoBase64
 check('Gửi ảnh -> 200 ghi check-in', s == 200 and p['action'] == 'CHECK_IN' and p['pointName'], (s, p))
 s, b = call('POST', '/kiosk/punch', kiosk, {'scanId': sc['scanId'], 'photoBase64': JPEG}); check('Gửi lại phiên đã dùng -> 422 QR_USED', s == 422 and b['code'] == 'QR_USED', (s, b))
 s, t = call('GET', '/attendance/today', emp)
-check('Bản ghi hôm nay có giờ vào, điểm, máy quầy, ảnh', s == 200 and t['checkInAt'] and t['checkInPoint'] and t['checkInKiosk'] == 'kiosk.letan@hnqmedia.example' and t['hasCheckInPhoto'] and t['method'] == 'QR', (s, t))
+check('Bản ghi hôm nay có giờ vào, điểm, máy quầy, ảnh', s == 200 and t['checkInAt'] and t['checkInPoint'] and t['checkInKiosk'] == 'kiosk.letan@hnqmedia.com' and t['hasCheckInPhoto'] and t['method'] == 'QR', (s, t))
 rec_id = t['id'] if s == 200 else None
 s, b = call('GET', f'/attendance/{rec_id}/photo?kind=in', emp); check('Nhân viên xem ảnh của mình', s == 200, s)
 s, b = call('GET', f'/attendance/{rec_id}/photo?kind=in', emp2); check('Nhân viên khác không xem được ảnh', s in (403, 404), s)
@@ -124,7 +124,7 @@ s, b = call('PATCH', f'/accounts/{new_id}/role', admin, {'role': 'EMPLOYEE', 're
 if s in (404, 405):
     s, b = call('PUT', f'/accounts/{new_id}/role', admin, {'role': 'EMPLOYEE', 'reason': 'x'})
 check('Không đổi KIOSK thành role khác -> 422', s == 422 and b.get('code') == 'KIOSK_ROLE_FIXED', (s, b))
-s, b = call('POST', '/accounts', hr, {'email': 'x@hnqmedia.example', 'role': 'KIOSK', 'attendancePointId': 1, 'reason': 'x'})
+s, b = call('POST', '/accounts', hr, {'email': 'x@hnqmedia.com', 'role': 'KIOSK', 'attendancePointId': 1, 'reason': 'x'})
 check('HR không tự tạo được tài khoản KIOSK -> 403', s == 403, (s, b))
 
 # Lock kiosk -> token revoked

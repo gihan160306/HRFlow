@@ -19,11 +19,17 @@ import {
   ScrollText,
   BookOpen,
   Bell,
+  Mail,
+  ExternalLink,
   ChevronDown,
   X,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import logoSvg from '../assets/logo.svg';
+
+// Hộp thư email: mặc định là Mailpit (hộp thư giả khi demo). Triển khai thật đặt VITE_MAIL_URL
+// thành webmail của công ty (vd https://mail.google.com, https://outlook.office.com), cần build lại.
+const MAIL_URL = import.meta.env?.VITE_MAIL_URL || 'http://localhost:8025';
 
 const NAV_GROUPS = [
   {
@@ -83,6 +89,7 @@ const NAV_GROUPS = [
       { path: '/audit', label: 'Nhật ký hệ thống', icon: ScrollText, roles: ['ADMIN', 'HR'] },
       { path: '/catalog', label: 'Danh mục', icon: BookOpen },
       { path: '/notifications', label: 'Thông báo', icon: Bell },
+      { href: MAIL_URL, label: 'Email', icon: Mail },
     ],
   },
 ];
@@ -184,7 +191,20 @@ export function Sidebar({ isOpen, onClose }) {
                     {visibleItems.map((item) => {
                       const Icon = item.icon;
                       return (
-                        <li key={item.path}>
+                        <li key={item.path || item.href}>
+                          {item.href ? (
+                            <a
+                              href={item.href}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={onClose}
+                              className="flex items-center rounded-xl px-3 py-2 text-[13px] font-semibold text-slate-600 transition-all hover:bg-slate-100/80 hover:text-slate-900"
+                            >
+                              <Icon className="mr-2.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                              <span className="truncate">{item.label}</span>
+                              <ExternalLink className="ml-auto h-3 w-3 shrink-0 text-slate-400" aria-hidden="true" />
+                            </a>
+                          ) : (
                           <NavLink
                             to={item.path}
                             onClick={onClose}
@@ -201,6 +221,7 @@ export function Sidebar({ isOpen, onClose }) {
                             <Icon className="mr-2.5 h-4 w-4 shrink-0" aria-hidden="true" />
                             <span className="truncate">{item.label}</span>
                           </NavLink>
+                          )}
                         </li>
                       );
                     })}

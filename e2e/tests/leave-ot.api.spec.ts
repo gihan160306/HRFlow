@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { USERS, addDays, call, codeOf, login, nextDow, nextWorkday, vnToday } from './helpers';
 
 const lv = (extra: Record<string, unknown> = {}) => ({ leaveTypeId: 1, unit: 'FULL_DAY', startDate: '2026-12-14', endDate: '2026-12-14', reason: 'kiểm thử', ...extra });
-const E = (n: number) => `nv0${n}@hnqmedia.example`;
+const E = (n: number) => `nv0${n}@hnqmedia.com`;
 
 test.describe('Nghỉ phép', () => {
   test('LEA-20..29: xem trước, ngày kết thúc, khoảng quá dài, thiếu minh chứng, loại nghỉ, số dư', async ({ request }) => {

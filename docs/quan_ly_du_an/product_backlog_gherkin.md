@@ -209,7 +209,7 @@ Feature: Tài liệu đặc tả và hợp đồng API
 Feature: Đăng nhập
 
   Scenario: Đăng nhập đúng
-    Given tài khoản HR nv004@hnqmedia.example đang hoạt động
+    Given tài khoản HR nv004@hnqmedia.com đang hoạt động
     When người dùng nhập đúng email và mật khẩu
     Then hệ thống trả access token và refresh token
     And giao diện chỉ hiện menu phù hợp với role HR

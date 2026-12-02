@@ -5,7 +5,7 @@ import base64
 for who in [ADMIN, HR, DIR, FIN, LEAD, EMP, KIOSK]:
     s, b = call('POST', '/auth/login', body={'email': who, 'password': PW})
     check('AUTH-01', f'Đăng nhập đúng {who}', s == 200 and b.get('token'), (s, b))
-s, b = call('POST', '/auth/login', body={'email': 'NV009@HNQMEDIA.EXAMPLE', 'password': PW})
+s, b = call('POST', '/auth/login', body={'email': 'NV009@HNQMEDIA.COM', 'password': PW})
 check('AUTH-02', 'Email không phân biệt hoa thường', s == 200, (s, code(b)))
 s, b1 = call('POST', '/auth/login', body={'email': EMP, 'password': 'sai'})
 s2, b2 = call('POST', '/auth/login', body={'email': 'khongtontai@x.com', 'password': 'sai'})
@@ -21,9 +21,9 @@ s, b = call('POST', '/auth/login', raw_body=b'{bad json')
 check('AUTH-08', 'JSON hỏng -> 422', s == 422, (s, b))
 # Đăng nhập sai 5 lần -> khóa tạm (dùng nv050)
 for i in range(5):
-    s, b = call('POST', '/auth/login', body={'email': 'nv050@hnqmedia.example', 'password': 'wrong'})
+    s, b = call('POST', '/auth/login', body={'email': 'nv050@hnqmedia.com', 'password': 'wrong'})
 check('AUTH-09', 'Sai 5 lần -> ACCOUNT_TEMP_LOCKED', code(b) == 'ACCOUNT_TEMP_LOCKED', (s, b))
-s, b = call('POST', '/auth/login', body={'email': 'nv050@hnqmedia.example', 'password': PW})
+s, b = call('POST', '/auth/login', body={'email': 'nv050@hnqmedia.com', 'password': PW})
 check('AUTH-10', 'Đang khóa tạm: mật khẩu đúng vẫn bị chặn, có số phút còn lại', s == 401 and 'phút' in b.get('message', ''), (s, b))
 
 # ---- Token ----
@@ -57,7 +57,7 @@ check('AUTH-19', 'Logout 1 thiết bị thu hồi luôn mọi phiên khác (toke
 TOK.pop(EMP, None)
 
 # ---- Đổi mật khẩu (dùng nv051) ----
-u = 'nv051@hnqmedia.example'
+u = 'nv051@hnqmedia.com'
 t = login(u)
 s, b = call('POST', '/auth/change-password', t, {'currentPassword': 'sai', 'newPassword': 'Abcdef@1234'})
 check('AUTH-20', 'Đổi MK: sai MK hiện tại -> 422', s == 422 and code(b) == 'CURRENT_PASSWORD_INVALID', (s, b))
@@ -74,7 +74,7 @@ check('AUTH-24', 'Đổi MK trùng MK cũ -> PASSWORD_REUSED', code(b) == 'PASSW
 # ---- mustChangePassword có được backend ép không? ----
 adm = login(ADMIN)
 s, accs = call('GET', '/accounts', adm)
-acc52 = next(a for a in accs if a['email'] == 'nv052@hnqmedia.example')
+acc52 = next(a for a in accs if a['email'] == 'nv052@hnqmedia.com')
 s, b = call('POST', f"/accounts/{acc52['id']}/reset-password", adm, {'reason': 'Kiểm thử'})
 check('AUTH-25a', 'Admin đặt lại trực tiếp MK tài khoản nhân viên -> 422 RESET_REQUEST_REQUIRED', s == 422 and code(b) == 'RESET_REQUEST_REQUIRED', (s, b))
 s, b = call('POST', '/password-reset-requests', login(HR), {'employeeId': acc52['employeeId'], 'verificationMethod': 'IN_PERSON', 'note': 'Kiểm thử: đối chiếu CCCD tại phòng HR'})
@@ -83,7 +83,7 @@ check('AUTH-25b', 'HR xác minh danh tính và đề nghị đặt lại MK -> 2
 s, b = call('POST', f"/password-reset-requests/{rid}/process", adm, {'note': 'Kiểm thử'})
 tmp = b.get('temporaryPassword')
 check('AUTH-25', 'Admin reset MK trả MK tạm đạt chính sách', s == 200 and tmp and len(tmp) >= 10, (s, b))
-s, b = call('POST', '/auth/login', body={'email': 'nv052@hnqmedia.example', 'password': tmp})
+s, b = call('POST', '/auth/login', body={'email': 'nv052@hnqmedia.com', 'password': tmp})
 check('AUTH-26', 'Đăng nhập MK tạm -> mustChangePassword=true', s == 200 and b.get('mustChangePassword') is True, (s, b))
 tt = b['token']
 s, b = call('GET', '/leave-requests/me', tt)
