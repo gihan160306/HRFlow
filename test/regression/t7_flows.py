@@ -40,7 +40,7 @@ def section(name, fn):
         check('SCRIPT', f'Nhóm kiểm thử "{name}" chạy hết không lỗi script', False, ' | '.join(tb)[:300])
 
 
-hr, adm, emp, lead, dir_, fin, ops = login(HR), login(ADMIN), login(EMP), login(LEAD), login(DIR), login(FIN), login('nv002@hnqmedia.example')
+hr, adm, emp, lead, dir_, fin, ops = login(HR), login(ADMIN), login(EMP), login(LEAD), login(DIR), login(FIN), login('nv002@hnqmedia.com')
 
 
 def par(fn, n):
@@ -52,7 +52,7 @@ def par(fn, n):
 def new_employee(**kw):
     u = uniq()
     d = dict(code='X' + u, fullName='Kiểm Thử ' + u, gender='MALE', dateOfBirth='1995-04-12', employeeType='FULL_TIME', hireDate='2026-11-02',
-             workEmail=f'x{u}@hnqmedia.example', wageRegion='REGION_I', departmentId=3, jobTitleId=7, managerId=8, scheduleId=1)
+             workEmail=f'x{u}@hnqmedia.com', wageRegion='REGION_I', departmentId=3, jobTitleId=7, managerId=8, scheduleId=1)
     d.update(kw)
     s, b = call('POST', '/employees', hr, d)
     assert s == 201, (s, b)
@@ -80,17 +80,17 @@ def with_account(eid, email, role='EMPLOYEE'):
 # ============================================================ 1. ĐỒNG THỜI ============================================================
 def concurrency():
     # 1.1 hai người cùng duyệt một đơn nghỉ
-    t44 = login('nv044@hnqmedia.example')
+    t44 = login('nv044@hnqmedia.com')
     s, l = call('POST', '/leave-requests?submit=true', t44, dict(leaveTypeId=3, unit='FULL_DAY', startDate='2026-12-21', endDate='2026-12-21', reason='đồng thời'))
     r = par(lambda i: call('POST', f"/leave-requests/{l['id']}/approve", lead, {'reason': 'ok'})[0], 2)
     check('CON-01', 'Hai request duyệt đồng thời một đơn nghỉ: đúng 1 thành công, 1 bị 409', sorted(r) == [200, 409], r)
     # 1.2 tạo trùng mã nhân viên đồng thời
     u = uniq()
-    body = dict(code='C' + u, fullName='Đồng thời', employeeType='FULL_TIME', hireDate='2026-11-02', wageRegion='REGION_I', departmentId=3, jobTitleId=7, workEmail=f'c{u}@hnqmedia.example')
+    body = dict(code='C' + u, fullName='Đồng thời', employeeType='FULL_TIME', hireDate='2026-11-02', wageRegion='REGION_I', departmentId=3, jobTitleId=7, workEmail=f'c{u}@hnqmedia.com')
     r = par(lambda i: call('POST', '/employees', hr, body)[0], 5)
     check('CON-02', '5 request tạo cùng một mã nhân viên: đúng 1 thành công (201), còn lại 409', sorted(r) == [201, 409, 409, 409, 409], r)
     # 1.3 hai đơn nháp cùng ngày gửi đồng thời
-    t45 = login('nv045@hnqmedia.example')
+    t45 = login('nv045@hnqmedia.com')
     ids = []
     for _ in range(2):
         s, d = call('POST', '/leave-requests', t45, dict(leaveTypeId=3, unit='FULL_DAY', startDate='2026-12-22', endDate='2026-12-22', reason='trùng'))
@@ -101,23 +101,23 @@ def concurrency():
     # 1.4 đăng ký OT trùng đồng thời
     s, o = call('POST', '/ot-schedules', lead, dict(title='OT đồng thời', workDate='2026-12-12', startTime='18:00', endTime='20:00', description='x', departmentId=3, targetEmployeeIds=[46]))
     call('POST', f"/ot-schedules/{o['id']}/publish", lead, {})
-    t46 = login('nv046@hnqmedia.example')
+    t46 = login('nv046@hnqmedia.com')
     r = par(lambda i: call('POST', '/ot-registrations', t46, dict(scheduleId=o['id'], consent=True))[0], 4)
     check('CON-04', '4 request đăng ký cùng một lịch OT: đúng 1 thành công', r.count(201) == 1 and all(x in (201, 409) for x in r), r)
     # 1.5 điều chỉnh số dư phép đồng thời
-    s, bal = call('GET', '/leave-balances/me', login('nv047@hnqmedia.example'))
+    s, bal = call('GET', '/leave-balances/me', login('nv047@hnqmedia.com'))
     rem = float(bal['remainingDays'])
     amt = -(rem - 1)
     r = par(lambda i: call('POST', '/leave-balances/adjust', hr, dict(employeeId=47, year=2026, deltaDays=amt, reason='đồng thời'))[0], 2)
-    s, bal2 = call('GET', '/leave-balances/me', login('nv047@hnqmedia.example'))
+    s, bal2 = call('GET', '/leave-balances/me', login('nv047@hnqmedia.com'))
     check('CON-05', 'Hai lần điều chỉnh trừ phép đồng thời không làm số dư âm', float(bal2['remainingDays']) >= 0 and sorted(r) == [200, 422], (r, bal2['remainingDays']))
     # 1.6 quét cùng một QR hai lần đồng thời
     kiosk = login(KIOSK)
-    s, q = call('GET', '/attendance/my-qr', login('nv048@hnqmedia.example'))
+    s, q = call('GET', '/attendance/my-qr', login('nv048@hnqmedia.com'))
     r = par(lambda i: call('POST', '/kiosk/scan', kiosk, {'qrPayload': q['qrPayload']})[0], 3)
     check('CON-06', 'Quét đồng thời cùng một mã QR: đúng 1 lần được chấp nhận', r.count(200) == 1, r)
     # 1.7 đăng nhập đồng thời
-    r = par(lambda i: call('POST', '/auth/login', body={'email': 'nv010@hnqmedia.example', 'password': PW})[0], 20)
+    r = par(lambda i: call('POST', '/auth/login', body={'email': 'nv010@hnqmedia.com', 'password': PW})[0], 20)
     check('CON-07', '20 lượt đăng nhập đồng thời đều thành công', all(x == 200 for x in r), r)
     # 1.8 hai request tạo adjustment cùng sourceRef (kỳ khóa)
     src = 'CONC-' + uniq()
@@ -136,7 +136,7 @@ section('đồng thời', concurrency)
 
 # ============================================================ 2. NGHỈ PHÉP SÂU ============================================================
 def leave_flows():
-    t50 = login('nv049@hnqmedia.example')
+    t50 = login('nv049@hnqmedia.com')
     base = dict(leaveTypeId=1, unit='FULL_DAY', reason='kiểm thử')
     # bản nháp: tạo, sửa, gửi
     s, d = call('POST', '/leave-requests', t50, dict(base, startDate='2026-12-14', endDate='2026-12-14'))
@@ -232,7 +232,7 @@ def leave_flows():
     s, b = call('GET', '/leave-balances?year=2026', hr); check('LV-43', 'HR xem quỹ phép toàn công ty', s == 200 and len(b) >= 99, len(b) if s == 200 else s)
     s, b = call('GET', '/leave-types', emp); check('LV-44', 'Danh mục loại nghỉ có 5 loại', s == 200 and len(b) == 5, len(b))
     # người dự phòng duyệt thay
-    t29, t30, t2 = login('nv029@hnqmedia.example'), login('nv030@hnqmedia.example'), ops
+    t29, t30, t2 = login('nv029@hnqmedia.com'), login('nv030@hnqmedia.com'), ops
     s, b = call('POST', '/approver-unavailability', t30, dict(employeeId=29, fromDate='2026-11-29', toDate='2026-12-03', reason='x'))
     check('LV-45', 'Nhân viên khai báo vắng thay người khác -> 403', s == 403, s)
     s, b = call('POST', '/approver-unavailability', t29, dict(employeeId=29, fromDate='2026-12-03', toDate='2026-11-29', reason='x'))
@@ -257,18 +257,18 @@ section('nghỉ phép', leave_flows)
 
 # ============================================================ 3. OT SÂU ============================================================
 def ot_flows():
-    t14 = login('nv014@hnqmedia.example')
+    t14 = login('nv014@hnqmedia.com')
     s, o = call('POST', '/ot-schedules', lead, dict(title='OT luồng đầy đủ', workDate='2026-12-12', startTime='18:00', endTime='21:00', description='x', departmentId=3, targetEmployeeIds=[14, 15]))
     check('OT-60', 'Lịch OT ngày nghỉ (T7) có dayType WEEKLY_OFF', s == 201 and o['dayType'] == 'WEEKLY_OFF', o.get('dayType'))
     s, b = call('GET', '/ot-schedules', t14); check('OT-61', 'NV được mời chưa thấy lịch DRAFT', s == 200 and all(x['id'] != o['id'] for x in b), '')
     call('POST', f"/ot-schedules/{o['id']}/publish", lead, {})
     s, b = call('POST', f"/ot-schedules/{o['id']}/publish", lead, {}); check('OT-62', 'Công bố lại lịch đã công bố -> 409', s == 409, s)
     s, b = call('GET', '/ot-schedules', t14); check('OT-63', 'NV được mời thấy lịch đã công bố', any(x['id'] == o['id'] for x in b), '')
-    s, b = call('GET', '/ot-schedules', login('nv020@hnqmedia.example')); check('OT-64', 'NV không được mời không thấy lịch', all(x['id'] != o['id'] for x in b), '')
+    s, b = call('GET', '/ot-schedules', login('nv020@hnqmedia.com')); check('OT-64', 'NV không được mời không thấy lịch', all(x['id'] != o['id'] for x in b), '')
     s, r = call('POST', '/ot-registrations', t14, dict(scheduleId=o['id'], consent=True, startTime='18:00', endTime='20:00'))
     check('OT-65', 'Đăng ký một phần khung giờ (18–20h = 120 phút)', s == 201 and r['registeredMinutes'] == 120, (s, code(r)))
     s, b = call('GET', '/ot-registrations/inbox', lead); check('OT-66', 'Lead thấy đăng ký trong hộp duyệt', any(x['id'] == r['id'] for x in b), '')
-    s, b = call('GET', '/ot-registrations/inbox', login('nv002@hnqmedia.example')); check('OT-67', 'Người dự phòng chưa thấy đăng ký khi Lead còn khả dụng', all(x['id'] != r['id'] for x in b), '')
+    s, b = call('GET', '/ot-registrations/inbox', login('nv002@hnqmedia.com')); check('OT-67', 'Người dự phòng chưa thấy đăng ký khi Lead còn khả dụng', all(x['id'] != r['id'] for x in b), '')
     s, b = call('POST', f"/ot-registrations/{r['id']}/reject", lead, {}); check('OT-68', 'Từ chối OT không lý do -> 422', s == 422, s)
     s, b = call('POST', f"/ot-registrations/{r['id']}/approve", lead, {'approvedMinutes': 0}); check('OT-69', 'Duyệt 0 phút -> 422', s == 422, s)
     s, b = call('POST', f"/ot-registrations/{r['id']}/approve", lead, {'approvedMinutes': 60, 'reason': 'Chỉ cần 1 giờ'})
@@ -280,7 +280,7 @@ def ot_flows():
     sql(f"UPDATE ot_schedule SET work_date = '2026-11-28' WHERE id = {o['id']};")
     s, b = call('POST', f"/ot-registrations/{r['id']}/actual", t14, {'status': 'CONFIRMED', 'actualStart': '2026-11-28T11:00:00Z', 'actualEnd': '2026-11-28T12:30:00Z'})
     check('OT-73', 'Người làm OT tự xác nhận giờ của mình -> 403', s == 403, (s, code(b)))
-    s, b = call('POST', f"/ot-registrations/{r['id']}/actual", login('nv013@hnqmedia.example'), {'status': 'CONFIRMED', 'actualStart': '2026-11-28T11:00:00Z', 'actualEnd': '2026-11-28T12:30:00Z'})
+    s, b = call('POST', f"/ot-registrations/{r['id']}/actual", login('nv013@hnqmedia.com'), {'status': 'CONFIRMED', 'actualStart': '2026-11-28T11:00:00Z', 'actualEnd': '2026-11-28T12:30:00Z'})
     check('OT-74', 'Employee xác nhận giờ OT của người khác -> 403', s == 403, s)
     s, b = call('POST', f"/ot-registrations/{r['id']}/actual", lead, {'status': 'CONFIRMED', 'actualStart': '2026-11-27T11:00:00Z', 'actualEnd': '2026-11-27T12:30:00Z'})
     check('OT-75', 'Giờ thực tế khác ngày OT -> 422', s == 422, (s, code(b)))
@@ -299,7 +299,7 @@ def ot_flows():
     check('OT-83', 'Đổi sang "không thực hiện": payableMinutes = 0', s == 200 and b['payableMinutes'] == 0, (s, b.get('payableMinutes')))
     s, b = call('POST', f"/ot-schedules/{o['id']}/cancel", lead, {}); check('OT-84', 'Hủy lịch đã có giờ thực tế -> 409', s == 409, (s, code(b)))
     s, b = call('POST', f"/ot-schedules/{o['id']}/close", lead, {}); check('OT-85', 'Đóng lịch đã công bố', s == 200 and b['status'] == 'CLOSED', (s, code(b)))
-    s, b = call('POST', '/ot-registrations', login('nv015@hnqmedia.example'), dict(scheduleId=o['id'], consent=True)); check('OT-86', 'Đăng ký lịch đã đóng -> 409', s == 409, (s, code(b)))
+    s, b = call('POST', '/ot-registrations', login('nv015@hnqmedia.com'), dict(scheduleId=o['id'], consent=True)); check('OT-86', 'Đăng ký lịch đã đóng -> 409', s == 409, (s, code(b)))
     s, b = call('POST', f"/ot-schedules/{o['id']}/publish", hr, {}); check('OT-87', 'Công bố lịch đã đóng -> 409', s == 409, s)
     s, b = call('GET', '/ot-registrations', emp); check('OT-88', 'Employee xem toàn bộ đăng ký OT -> 403', s == 403, s)
     s, b = call('GET', '/ot-registrations/me', t14); check('OT-89', 'NV xem đăng ký của mình có payableMinutes', s == 200 and any('payableMinutes' in x for x in b), s)
@@ -309,7 +309,7 @@ def ot_flows():
     s, b = call('POST', f"/ot-schedules/{o2['id']}/publish", lead, {}); check('OT-91', 'Manager không công bố lịch của người khác -> 404', s == 404, s)
     s, b = call('POST', '/ot-schedules', lead, dict(title='X', workDate='2026-12-13', startTime='18:00', endTime='20:00', targetEmployeeIds=[1])); check('OT-92', 'Manager mời cấp trên (Giám đốc) -> 403', s == 403, s)
     # giới hạn tháng 40h
-    t51 = login('nv051@hnqmedia.example')
+    t51 = login('nv051@hnqmedia.com')
     days = ['2026-12-05', '2026-12-06', '2026-12-19', '2026-12-20', '2026-12-26', '2026-12-27', '2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10']
     okc = 0
     for dstr in days:
@@ -325,7 +325,7 @@ def ot_flows():
     s, b = call('POST', '/ot-unscheduled', t51, dict(startAt='2026-11-22T12:00:00Z', endAt='2026-11-22T13:00:00Z', description='tháng 11', evidence='x'))
     check('OT-95', 'OT ngoài lịch tháng khác (11/2026) không bị tính vào giới hạn tháng 12', s == 201, (s, code(b)))
     # OT ngoài lịch
-    s, b = call('POST', '/ot-unscheduled', login('nv013@hnqmedia.example'), dict(employeeId=53, startAt='2026-11-22T12:00:00Z', endAt='2026-11-22T13:00:00Z', description='x', evidence='y'))
+    s, b = call('POST', '/ot-unscheduled', login('nv013@hnqmedia.com'), dict(employeeId=53, startAt='2026-11-22T12:00:00Z', endAt='2026-11-22T13:00:00Z', description='x', evidence='y'))
     check('OT-96', 'Employee ghi OT ngoài lịch cho người khác -> 403', s == 403, s)
     s, b = call('POST', '/ot-unscheduled', lead, dict(employeeId=53, startAt='2026-11-22T12:00:00Z', endAt='2026-11-22T13:00:00Z', description='Lead ghi hộ', evidence='y'))
     check('OT-97', 'Manager ghi OT ngoài lịch hộ nhân viên thuộc team', s == 201, (s, code(b)))
@@ -476,7 +476,7 @@ def kiosk_more():
     tok = with_account(eid, d['workEmail'])
     s, b = call('GET', '/attendance/my-qr', tok); check('KX-01', 'NV đang ONBOARDING không lấy được QR chấm công (409)', s == 409, (s, code(b)))
     # QR của NV thường: PNG hợp lệ
-    t53 = login('nv053@hnqmedia.example')
+    t53 = login('nv053@hnqmedia.com')
     s, q = call('GET', '/attendance/my-qr', t53); s, sc = call('POST', '/kiosk/scan', kiosk, {'qrPayload': q['qrPayload']})
     check('KX-02', 'Quét QR hợp lệ trả CHECK_IN, hạn gửi ảnh 30 giây', s == 200 and sc['action'] == 'CHECK_IN', (s, code(sc)))
     s, b = call('POST', '/kiosk/punch', kiosk, {'scanId': sc['scanId'], 'photoBase64': PNG, 'photoMime': 'image/png'})
@@ -500,7 +500,7 @@ def kiosk_more():
     check('KX-11', 'Bản ghi công hôm nay: có ảnh vào/ra và điểm chấm công', s == 200 and rec['hasCheckInPhoto'] and rec['hasCheckOutPhoto'] and rec['checkInPoint'], rec if s != 200 else '')
     s, ph = call('GET', f"/attendance/{rec['id']}/photo?kind=out", t53); check('KX-12', 'Xem ảnh check-out của chính mình (PNG/JPEG)', s == 200 and (ph[:2] == b'\xff\xd8'), s)
     s, ph = call('GET', f"/attendance/{rec['id']}/photo?kind=in", lead); check('KX-13', 'Manager xem ảnh minh chứng nhân viên team', s == 200, s)
-    s, ph = call('GET', f"/attendance/{rec['id']}/photo", login('nv020@hnqmedia.example')); check('KX-14', 'NV khác xem ảnh -> 404', s == 404, s)
+    s, ph = call('GET', f"/attendance/{rec['id']}/photo", login('nv020@hnqmedia.com')); check('KX-14', 'NV khác xem ảnh -> 404', s == 404, s)
     s, b = call('POST', '/kiosk/punch', kiosk, {'scanId': 999999, 'photoBase64': JPEG, 'photoMime': 'image/jpeg'}); check('KX-15', 'Gửi ảnh cho phiên quét không tồn tại -> 422 SCAN_EXPIRED', s == 422, (s, code(b)))
     s, b = call('POST', '/kiosk/scan', kiosk, {}); check('KX-16', 'Quét không có qrPayload -> 4xx', 400 <= s < 500, (s, code(b)))
     s, b = call('POST', '/kiosk/scan', kiosk, {'qrPayload': 'HRFLOW-EMP:' + 'A' * 5000}); check('KX-17', 'QR dài bất thường -> QR_INVALID (không 500)', s == 422, (s, code(b)))
@@ -509,23 +509,23 @@ def kiosk_more():
     s, b = call('GET', '/attendance-points', emp); check('KX-19', 'Mọi người dùng xem danh sách điểm chấm công', s == 200 and len(b) >= 1, s)
     s, b = call('POST', '/attendance-points', hr, {'code': 'RECEPTION', 'name': 'Trùng'}); check('KX-20', 'Trùng mã điểm chấm công -> 409', s == 409, (s, code(b)))
     s, b = call('POST', '/attendance-points', hr, {'code': 'P' + TS, 'name': 'Chi nhánh 2'}); pid = b.get('id'); check('KX-21', 'HR tạo điểm chấm công mới', s == 201, (s, code(b)))
-    s, b = call('POST', '/accounts', adm, {'email': f'kiosk2.{TS}@hnqmedia.example', 'role': 'KIOSK', 'attendancePointId': pid, 'reason': 'Máy quầy chi nhánh 2', 'temporaryPassword': 'KioskMay@2026x'})
+    s, b = call('POST', '/accounts', adm, {'email': f'kiosk2.{TS}@hnqmedia.com', 'role': 'KIOSK', 'attendancePointId': pid, 'reason': 'Máy quầy chi nhánh 2', 'temporaryPassword': 'KioskMay@2026x'})
     check('KX-22', 'Admin tạo tài khoản KIOSK gắn điểm mới', s == 201 and b['account']['attendancePointId'] == pid, (s, code(b)))
-    s, b2 = call('POST', '/auth/login', body={'email': f'kiosk2.{TS}@hnqmedia.example', 'password': 'KioskMay@2026x'})
+    s, b2 = call('POST', '/auth/login', body={'email': f'kiosk2.{TS}@hnqmedia.com', 'password': 'KioskMay@2026x'})
     k2 = b2['token']
     s, b = call('POST', '/auth/change-password', k2, dict(currentPassword='KioskMay@2026x', newPassword='KioskMay@2027y')); k2 = b['token']
-    t54 = login('nv054@hnqmedia.example')
+    t54 = login('nv054@hnqmedia.com')
     s, q = call('GET', '/attendance/my-qr', t54); s, sc54 = call('POST', '/kiosk/scan', kiosk, {'qrPayload': q['qrPayload']})
     s, b = call('POST', '/kiosk/punch', k2, {'scanId': sc54['scanId'], 'photoBase64': JPEG, 'photoMime': 'image/jpeg'})
     check('KX-23', 'Máy quầy khác gửi ảnh cho phiên quét của máy này -> 403', s == 403, (s, code(b)))
     s, b = call('POST', '/kiosk/punch', kiosk, {'scanId': sc54['scanId'], 'photoBase64': JPEG, 'photoMime': 'image/jpeg'}); check('KX-24', 'Máy đúng hoàn tất phiên quét', s == 200, (s, code(b)))
     s, b = call('PUT', f'/attendance-points/{pid}', hr, {'code': 'P' + TS, 'name': 'Chi nhánh 2', 'active': False}); check('KX-25', 'HR ngừng điểm chấm công', s == 200 and b['active'] is False, (s, code(b)))
     s, b = call('GET', '/kiosk/me', k2); check('KX-26', 'Máy quầy của điểm đã ngừng bị từ chối (409)', s == 409, (s, code(b)))
-    s, b = call('POST', '/accounts', adm, {'email': f'kiosk3.{TS}@hnqmedia.example', 'role': 'KIOSK', 'attendancePointId': pid, 'reason': 'x'}); check('KX-27', 'Tạo KIOSK gắn điểm đã ngừng -> 409', s == 409, (s, code(b)))
+    s, b = call('POST', '/accounts', adm, {'email': f'kiosk3.{TS}@hnqmedia.com', 'role': 'KIOSK', 'attendancePointId': pid, 'reason': 'x'}); check('KX-27', 'Tạo KIOSK gắn điểm đã ngừng -> 409', s == 409, (s, code(b)))
     s, b = call('GET', '/kiosk/me', kiosk); check('KX-28', 'Máy quầy chính vẫn hoạt động bình thường', s == 200 and b['pointCode'] == 'RECEPTION', s)
     # chấm công sau khi khóa tài khoản kiosk
     accs = call('GET', '/accounts', adm)[1]
-    kacc = [a for a in accs if a['email'] == f'kiosk2.{TS}@hnqmedia.example'][0]
+    kacc = [a for a in accs if a['email'] == f'kiosk2.{TS}@hnqmedia.com'][0]
     call('POST', f"/accounts/{kacc['id']}/lock", adm, {'reason': 'dọn'})
     s, b = call('GET', '/kiosk/me', k2); check('KX-29', 'Khóa tài khoản KIOSK: token bị thu hồi (401)', s == 401, s)
     # điều chỉnh công / xác nhận
@@ -542,13 +542,13 @@ def kiosk_more():
     s, b = call('POST', '/attendance/absences', hr, {'employeeId': 9, 'dates': [], 'reason': 'x'}); check('KX-33', 'Đánh vắng danh sách ngày rỗng -> 422', s == 422, s)
     s, b = call('POST', '/attendance/absences', emp, {'employeeId': 10, 'dates': ['2026-11-25'], 'reason': 'x'}); check('KX-34', 'Employee đánh vắng người khác -> 403', s == 403, s)
     s, adjs = call('GET', '/attendance/adjustments?status=PENDING', hr); check('KX-35', 'HR xem đơn điều chỉnh công chờ duyệt', s == 200, s)
-    s, a = call('POST', '/attendance/adjustments', login('nv055@hnqmedia.example'), {'workDate': '2026-11-26', 'method': 'BUSINESS_TRIP', 'reason': 'Đi công tác', 'evidence': 'Quyết định công tác 12/QĐ'})
+    s, a = call('POST', '/attendance/adjustments', login('nv055@hnqmedia.com'), {'workDate': '2026-11-26', 'method': 'BUSINESS_TRIP', 'reason': 'Đi công tác', 'evidence': 'Quyết định công tác 12/QĐ'})
     check('KX-36', 'Điều chỉnh công loại công tác (không cần giờ vào/ra)', s == 201, (s, code(a)))
     s, b = call('POST', f"/attendance/adjustments/{a['id']}/approve", lead, {'note': 'ok'})
     check('KX-37', 'Lead duyệt: công ngày đó = đủ giờ theo lịch (CONFIRMED)', s == 200 and b['status'] == 'APPROVED', (s, code(b)))
     s, r = call('GET', '/attendance?employeeId=55&from=2026-11-26&to=2026-11-26', lead)
     check('KX-38', 'Bản ghi công sau điều chỉnh có workedMinutes = scheduledMinutes', s == 200 and r and r[0]['workedMinutes'] == r[0]['scheduledMinutes'] > 0, r[0] if r else r)
-    s, a = call('POST', '/attendance/adjustments', login('nv056@hnqmedia.example'), {'workDate': '2026-11-26', 'method': 'MANUAL', 'proposedCheckIn': '2026-11-26T01:30:00Z', 'proposedCheckOut': '2026-11-26T10:30:00Z', 'reason': 'x', 'evidence': 'y'})
+    s, a = call('POST', '/attendance/adjustments', login('nv056@hnqmedia.com'), {'workDate': '2026-11-26', 'method': 'MANUAL', 'proposedCheckIn': '2026-11-26T01:30:00Z', 'proposedCheckOut': '2026-11-26T10:30:00Z', 'reason': 'x', 'evidence': 'y'})
     s, b = call('POST', f"/attendance/adjustments/{a['id']}/reject", lead, {'note': 'Không đủ minh chứng'})
     check('KX-39', 'Lead từ chối điều chỉnh có lý do', s == 200 and b['status'] == 'REJECTED', (s, code(b)))
     s, b = call('POST', '/attendance/adjustments', hr, {'employeeId': 57, 'workDate': '2026-11-24', 'method': 'MANUAL', 'proposedCheckIn': '2026-11-24T01:30:00Z', 'proposedCheckOut': '2026-11-24T10:30:00Z', 'reason': 'HR tạo hộ', 'evidence': 'Bảng chấm công giấy'})
@@ -566,7 +566,7 @@ section('kiosk & công mở rộng', kiosk_more)
 
 # ============================================================ 6. THU NHẬP, DOANH THU, DANH MỤC ============================================================
 def income_catalog():
-    t35, t34 = login('nv035@hnqmedia.example'), login('nv034@hnqmedia.example')
+    t35, t34 = login('nv035@hnqmedia.com'), login('nv034@hnqmedia.com')
     base = dict(periodYear=2026, periodMonth=11, contractCode='HD-KH-' + TS, receiptCode='PT-' + TS, paymentAmount=100000000, eligibleRevenue=80000000, paymentDate='2026-11-20')
     s, b = call('POST', '/sales-revenues', t35, base); check('SA-01', 'Sales thiếu ngày nghiệm thu: tạo nháp được', s == 201, (s, code(b)))
     sid = b.get('id')
@@ -594,7 +594,7 @@ def income_catalog():
     s, b = call('POST', f"/income-items/{a['id']}/classify", hr, {'taxClass': 'XYZ'}); check('IN-04', 'Phân loại thuế sai -> 422', s == 422, s)
     s, b = call('POST', f"/income-items/{a['id']}/confirm", dir_, {}); check('IN-05', 'Xác nhận khi chưa phân loại -> 422 TAX_CLASS_REQUIRED', code(b) == 'TAX_CLASS_REQUIRED', (s, code(b)))
     call('POST', f"/income-items/{a['id']}/classify", hr, {'taxClass': 'TAXABLE'})
-    s, b = call('POST', f"/income-items/{a['id']}/confirm", login('nv009@hnqmedia.example'), {}); check('IN-06', 'Người hưởng tự xác nhận khoản của mình -> 403', s == 403, s)
+    s, b = call('POST', f"/income-items/{a['id']}/confirm", login('nv009@hnqmedia.com'), {}); check('IN-06', 'Người hưởng tự xác nhận khoản của mình -> 403', s == 403, s)
     s, b = call('POST', f"/income-items/{a['id']}/reject", dir_, {'note': 'Không đủ căn cứ'}); check('IN-07', 'Giám đốc từ chối khoản thu nhập có lý do', s == 200 and b['status'] == 'REJECTED', (s, code(b)))
     s, b = call('POST', f"/income-items/{a['id']}/confirm", dir_, {}); check('IN-08', 'Xác nhận khoản đã từ chối -> 409', s == 409, s)
     for itype, nm, ev in [('DEDUCTION', 'Phạt vi phạm nội quy', 'QĐ'), ('DEDUCTION', 'Khấu trừ tiền phạt đi muộn', 'QĐ'), ('COMPENSATION', 'Bồi thường thiết bị', None)]:

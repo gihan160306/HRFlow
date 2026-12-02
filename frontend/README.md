@@ -31,21 +31,21 @@ Từ thư mục gốc: `docker compose up -d --build` (cần `.env` có `DB_PASS
 
 ## Tài khoản demo
 
-Mật khẩu `password123`. Email nhân viên = `<mã nhân viên viết thường>@hnqmedia.example`.
+Mật khẩu `password123`. Email nhân viên = `<mã nhân viên viết thường>@hnqmedia.com`.
 
 | Vai trò | Email | Ghi chú |
 |---|---|---|
-| Admin | `admin@hnqmedia.example` | Không có hồ sơ nhân viên, không có quyền payroll |
-| HR | `nv004@hnqmedia.example` | Grant payroll `VIEW`, `PREPARE` |
-| Manager (Giám đốc) | `nv001@hnqmedia.example` | Grant payroll `APPROVE` |
-| Manager (Finance) | `nv003@hnqmedia.example` | Grant payroll `VIEW` (đối soát, V25), `LOCK` |
-| Manager (Lead) | `nv008@hnqmedia.example` | Duyệt PTO/OT của team |
-| Employee | `nv009@hnqmedia.example` | |
-| Máy chấm công tại quầy | `kiosk.letan@hnqmedia.example` | Tài khoản thiết bị `KIOSK`, gắn điểm "Quầy lễ tân", chỉ vào được `/kiosk` |
+| Admin | `admin@hnqmedia.com` | Không có hồ sơ nhân viên, không có quyền payroll |
+| HR | `nv004@hnqmedia.com` | Grant payroll `VIEW`, `PREPARE` |
+| Manager (Giám đốc) | `nv001@hnqmedia.com` | Grant payroll `APPROVE` |
+| Manager (Finance) | `nv003@hnqmedia.com` | Grant payroll `VIEW` (đối soát, V25), `LOCK` |
+| Manager (Lead) | `nv008@hnqmedia.com` | Duyệt PTO/OT của team |
+| Employee | `nv009@hnqmedia.com` | |
+| Máy chấm công tại quầy | `kiosk.letan@hnqmedia.com` | Tài khoản thiết bị `KIOSK`, gắn điểm "Quầy lễ tân", chỉ vào được `/kiosk` |
 
 ## Demo máy chấm công tại quầy (SRS FR-07, DEC-10)
 
-1. Trên laptop làm máy quầy: chạy backend + `npm run dev`, mở `http://localhost:3000` và đăng nhập `kiosk.letan@hnqmedia.example`
+1. Trên laptop làm máy quầy: chạy backend + `npm run dev`, mở `http://localhost:3000` và đăng nhập `kiosk.letan@hnqmedia.com`
    → trang `/kiosk` mở camera. Trình duyệt chỉ cho dùng camera trên `localhost` hoặc HTTPS, nên máy quầy phải mở bằng `localhost`.
 2. Trên điện thoại cùng Wi-Fi: mở `http://<IP của laptop>:3000` (Vite đã bật `host: true`; mở cổng 3000 trên Windows Firewall nếu cần),
    đăng nhập nhân viên → **Chấm công** → đưa mã QR vào camera của máy quầy. Điện thoại chỉ hiển thị QR, không cần camera.

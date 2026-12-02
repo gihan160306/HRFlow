@@ -77,15 +77,15 @@ Tài khoản demo (mật khẩu `password123`; dữ liệu tạo bởi migration
 
 | Vai trò | Email | Ghi chú |
 |---|---|---|
-| Admin | `admin@hnqmedia.example` | Quản trị kỹ thuật, không gắn hồ sơ nhân viên, không có quyền payroll |
-| HR | `nv004@hnqmedia.example` | HR Lead; grant payroll `VIEW`, `PREPARE` |
-| Manager (Giám đốc) | `nv001@hnqmedia.example` | Grant payroll `APPROVE` |
-| Manager (Finance) | `nv003@hnqmedia.example` | Grant payroll `VIEW` (đối soát, V25), `LOCK` |
-| Manager (Lead) | `nv008@hnqmedia.example` | Lead Content, duyệt PTO/OT của team |
-| Employee | `nv009@hnqmedia.example` | Nhân viên Content |
-| Máy chấm công tại quầy | `kiosk.letan@hnqmedia.example` | Tài khoản thiết bị `KIOSK` (V22), gắn điểm "Quầy lễ tân", chỉ vào được `/kiosk` |
+| Admin | `admin@hnqmedia.com` | Quản trị kỹ thuật, không gắn hồ sơ nhân viên, không có quyền payroll |
+| HR | `nv004@hnqmedia.com` | HR Lead; grant payroll `VIEW`, `PREPARE` |
+| Manager (Giám đốc) | `nv001@hnqmedia.com` | Grant payroll `APPROVE` |
+| Manager (Finance) | `nv003@hnqmedia.com` | Grant payroll `VIEW` (đối soát, V25), `LOCK` |
+| Manager (Lead) | `nv008@hnqmedia.com` | Lead Content, duyệt PTO/OT của team |
+| Employee | `nv009@hnqmedia.com` | Nhân viên Content |
+| Máy chấm công tại quầy | `kiosk.letan@hnqmedia.com` | Tài khoản thiết bị `KIOSK` (V22), gắn điểm "Quầy lễ tân", chỉ vào được `/kiosk` |
 
-Quy ước: email nhân viên = `<mã nhân viên viết thường>@hnqmedia.example` (NV001 … NV100).
+Quy ước: email nhân viên = `<mã nhân viên viết thường>@hnqmedia.com` (NV001 … NV100).
 
 Lệnh hay dùng:
 

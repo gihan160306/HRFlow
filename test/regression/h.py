@@ -54,13 +54,13 @@ def code(b):
     return b.get('code') if isinstance(b, dict) else b
 
 
-ADMIN = 'admin@hnqmedia.example'
-HR = 'nv004@hnqmedia.example'
-DIR = 'nv001@hnqmedia.example'
-FIN = 'nv003@hnqmedia.example'
-LEAD = 'nv008@hnqmedia.example'
-EMP = 'nv009@hnqmedia.example'
-KIOSK = 'kiosk.letan@hnqmedia.example'
+ADMIN = 'admin@hnqmedia.com'
+HR = 'nv004@hnqmedia.com'
+DIR = 'nv001@hnqmedia.com'
+FIN = 'nv003@hnqmedia.com'
+LEAD = 'nv008@hnqmedia.com'
+EMP = 'nv009@hnqmedia.com'
+KIOSK = 'kiosk.letan@hnqmedia.com'
 
 
 def summary(tag):

@@ -131,13 +131,13 @@ Ký hiệu: ✅ đạt. Cột “Ghi chú” chỉ dùng cho ca mang tính thôn
 
 | Mã | Nội dung kiểm tra | KQ | Ghi chú |
 |---|---|---|---|
-| AUTH-01 | Đăng nhập đúng admin@hnqmedia.example | ✅ |  |
-| AUTH-01 | Đăng nhập đúng nv004@hnqmedia.example | ✅ |  |
-| AUTH-01 | Đăng nhập đúng nv001@hnqmedia.example | ✅ |  |
-| AUTH-01 | Đăng nhập đúng nv003@hnqmedia.example | ✅ |  |
-| AUTH-01 | Đăng nhập đúng nv008@hnqmedia.example | ✅ |  |
-| AUTH-01 | Đăng nhập đúng nv009@hnqmedia.example | ✅ |  |
-| AUTH-01 | Đăng nhập đúng kiosk.letan@hnqmedia.example | ✅ |  |
+| AUTH-01 | Đăng nhập đúng admin@hnqmedia.com | ✅ |  |
+| AUTH-01 | Đăng nhập đúng nv004@hnqmedia.com | ✅ |  |
+| AUTH-01 | Đăng nhập đúng nv001@hnqmedia.com | ✅ |  |
+| AUTH-01 | Đăng nhập đúng nv003@hnqmedia.com | ✅ |  |
+| AUTH-01 | Đăng nhập đúng nv008@hnqmedia.com | ✅ |  |
+| AUTH-01 | Đăng nhập đúng nv009@hnqmedia.com | ✅ |  |
+| AUTH-01 | Đăng nhập đúng kiosk.letan@hnqmedia.com | ✅ |  |
 | AUTH-02 | Email không phân biệt hoa thường | ✅ |  |
 | AUTH-03 | Sai mật khẩu -> 401 INVALID_CREDENTIALS | ✅ |  |
 | AUTH-04 | Email không tồn tại -> cùng thông báo (không lộ tài khoản) | ✅ |  |
@@ -228,7 +228,7 @@ Ký hiệu: ✅ đạt. Cột “Ghi chú” chỉ dùng cho ca mang tính thôn
 | EMP-29 | Tạo NV: Ngày vào làm quá xa tương lai (2099) -> 422 | ✅ |  |
 | EMP-30 | Tạo NV: Quản lý trực tiếp không tồn tại -> 422 | ✅ |  |
 | EMP-31 | Họ tên chứa HTML được lưu nguyên văn (FE phải escape) | ✅ |  |
-| EMP-45 | Tạo NV trùng email công việc khác hoa/thường (NV001@HNQMEDIA.EXAMPLE) -> 409 | ✅ |  |
+| EMP-45 | Tạo NV trùng email công việc khác hoa/thường (NV001@HNQMEDIA.COM) -> 409 | ✅ |  |
 | EMP-32 | HR tạo nhân viên hợp lệ -> 201, trạng thái ONBOARDING | ✅ |  |
 | EMP-33 | Kích hoạt khi thiếu hồ sơ -> 422 ONBOARDING_INCOMPLETE | ✅ |  |
 | EMP-34 | Onboarding-check liệt kê thiếu HĐ/thuế/BH/tuyến duyệt | ✅ |  |

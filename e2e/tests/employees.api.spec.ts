@@ -5,7 +5,7 @@ function body(extra: Record<string, unknown> = {}) {
   const u = uniq();
   return {
     code: `P${u}`, fullName: `Kiểm thử ${u}`, gender: 'MALE', dateOfBirth: '1995-04-12', employeeType: 'FULL_TIME', hireDate: '2026-12-01',
-    workEmail: `p${u}@hnqmedia.example`, wageRegion: 'REGION_I', departmentId: 3, jobTitleId: 7, managerId: 8, scheduleId: 1, ...extra,
+    workEmail: `p${u}@hnqmedia.com`, wageRegion: 'REGION_I', departmentId: 3, jobTitleId: 7, managerId: 8, scheduleId: 1, ...extra,
   };
 }
 
@@ -25,7 +25,7 @@ test.describe('Hồ sơ nhân viên', () => {
     ['EMP-30 quản lý không tồn tại', { managerId: 999999 }, 422],
     ['EMP-STK số tài khoản sai', { bankAccountNo: 'abc' }, 422],
     ['EMP-24 trùng mã nhân viên NV001', { code: 'NV001' }, 409],
-    ['EMP-25 trùng email khác hoa/thường', { workEmail: 'NV001@HNQMEDIA.EXAMPLE' }, 409],
+    ['EMP-25 trùng email khác hoa/thường', { workEmail: 'NV001@HNQMEDIA.COM' }, 409],
   ];
   for (const [name, extra, status] of invalid) {
     test(`${name} -> ${status}`, async ({ request }) => {
@@ -161,7 +161,7 @@ test.describe('Hồ sơ nhân viên', () => {
   test('GRA/ACC: grant trùng bị chặn, tách nhiệm vụ PREPARE/APPROVE, Admin không giữ grant, tài khoản KIOSK ràng buộc', async ({ request }) => {
     const adm = await login(request, USERS.admin);
     const accs = (await call(request, 'GET', '/accounts', adm)).body;
-    const target = accs.find((a: any) => a.email === 'nv055@hnqmedia.example');
+    const target = accs.find((a: any) => a.email === 'nv055@hnqmedia.com');
     const me = accs.find((a: any) => a.role === 'ADMIN');
     const g = (account: number, permission: string, extra = {}) => call(request, 'POST', '/grants', adm, { accountId: account, permission, reason: 'kiểm thử', decisionRef: 'QD-1', ...extra });
     expect(codeOf(await g(me.id, 'APPROVE'))).toBe('ADMIN_CANNOT_HOLD_GRANT');

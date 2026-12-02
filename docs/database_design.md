@@ -1529,8 +1529,8 @@ Kết quả chạy tác vụ nền / tác vụ hằng ngày (idempotent theo `jo
 ## 8. Dữ liệu tham chiếu và dữ liệu demo
 
 - **Migration dữ liệu tham chiếu (`V19__reference_data.sql`, thay cho seed V14)**: phòng ban (7 phòng ban theo `company_profile.md` Mục 2), chức danh, lịch FT/PT, ngày lễ 2026, loại nghỉ, loại phụ cấp, điểm chấm công, tham số pháp lý/công ty (lương tối thiểu vùng, mức tham chiếu, tỷ lệ BH, giảm trừ gia cảnh...), biểu thuế. Giá trị là **dữ liệu mô phỏng** có ghi nguồn; tham số cần đối chiếu có trạng thái `NEEDS_REVIEW`.
-- **Dữ liệu demo (`V20__demo_seed.sql`)**: 40 nhân sự HNQ theo cơ cấu và bảng lương của `company_profile.md`; tài khoản Admin kỹ thuật `admin@hnqmedia.example` **không gắn hồ sơ nhân viên**; tài khoản nhân viên `nv001…nv040@hnqmedia.example` (V20) và `nv041…nv100@hnqmedia.example` (V21, tổng 100 nhân sự) (mật khẩu demo `password123`); không dùng 22 ngày công làm mặc định; `wage_region = REGION_I` chỉ là giả định dữ liệu mẫu (OPEN-01).
-- *(V22)* **Máy chấm công demo**: điểm `RECEPTION` (Quầy lễ tân) và một tài khoản thiết bị `KIOSK` `kiosk.letan@hnqmedia.example` (mật khẩu demo `password123`) gắn với điểm này; không gắn hồ sơ nhân viên, không có grant.
+- **Dữ liệu demo (`V20__demo_seed.sql`)**: 40 nhân sự HNQ theo cơ cấu và bảng lương của `company_profile.md`; tài khoản Admin kỹ thuật `admin@hnqmedia.com` **không gắn hồ sơ nhân viên**; tài khoản nhân viên `nv001…nv040@hnqmedia.com` (V20) và `nv041…nv100@hnqmedia.com` (V21, tổng 100 nhân sự) (mật khẩu demo `password123`); không dùng 22 ngày công làm mặc định; `wage_region = REGION_I` chỉ là giả định dữ liệu mẫu (OPEN-01).
+- *(V22)* **Máy chấm công demo**: điểm `RECEPTION` (Quầy lễ tân) và một tài khoản thiết bị `KIOSK` `kiosk.letan@hnqmedia.com` (mật khẩu demo `password123`) gắn với điểm này; không gắn hồ sơ nhân viên, không có grant.
 - **Grant payroll seed** (DEC-03): HR → `PREPARE` (và `VIEW` theo nhiệm vụ); Director → `APPROVE`; Finance Manager → `LOCK`. Admin **không** có grant payroll. Mỗi grant có người cấp, lý do, số quyết định và hiệu lực.
 
 ## 9. Sao lưu và khôi phục

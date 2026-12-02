@@ -76,7 +76,7 @@ test.describe('Kỳ lương, phiếu lương, adjustment, tham số, báo cáo',
     const pdf = await call(request, 'GET', `/payslips/${mine[0].id}/pdf`, emp);
     expect(pdf.status).toBe(200);
     expect(Buffer.from(pdf.body).slice(0, 4).toString()).toBe('%PDF');
-    const other = await login(request, 'nv020@hnqmedia.example');
+    const other = await login(request, 'nv020@hnqmedia.com');
     expect((await call(request, 'GET', `/payslips/${mine[0].id}`, other)).status).toBe(404);
     expect((await call(request, 'GET', `/payslips/${mine[0].id}/pdf`, other)).status).toBe(404);
     expect((await call(request, 'GET', `/payslips/${mine[0].id}`, await login(request, USERS.admin))).status).toBeGreaterThanOrEqual(403);

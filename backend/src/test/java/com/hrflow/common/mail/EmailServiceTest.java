@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class EmailServiceTest {
 
-    private final EmailService service = new EmailService(null, null, true, "no-reply@hnqmedia.example", "http://localhost:3000/");
+    private final EmailService service = new EmailService(null, null, true, "no-reply@hnqmedia.com", "http://localhost:3000/", "");
 
     @Test
     void rendersGreetingTitleMessageAndLink() {

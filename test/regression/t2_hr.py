@@ -42,14 +42,14 @@ check('EMP-14', 'Nhân viên không tồn tại -> 404', s == 404, s)
 # ---------------- Tạo nhân viên + validate ----------------
 def emp_body(**kw):
     d = dict(code='TST' + TS, fullName='Nguyễn Kiểm Thử', gender='FEMALE', dateOfBirth='1998-05-10', phone='0909123456',
-             personalEmail='kt@gmail.com', workEmail=f'tst{TS}@hnqmedia.example', address='HCM', nationalId=None,
+             personalEmail='kt@gmail.com', workEmail=f'tst{TS}@hnqmedia.com', address='HCM', nationalId=None,
              bankName='VCB', bankAccountNo='0123456789', employeeType='FULL_TIME', hireDate='2026-11-02',
              workLocation='HCM', wageRegion='REGION_I', departmentId=3, jobTitleId=7, managerId=8, scheduleId=1)
     d.update(kw)
     if 'code' not in kw:
         u = uniq(); d['code'] = 'T' + u
         if 'workEmail' not in kw:
-            d['workEmail'] = f't{u}@hnqmedia.example'
+            d['workEmail'] = f't{u}@hnqmedia.com'
     return d
 def new_emp(**kw):
     s, b = call('POST', '/employees', hr, emp_body(**kw)); return b['summary']['id']
@@ -65,8 +65,8 @@ for tid, name, kw, exp in [
     ('EMP-21', 'Phòng ban không tồn tại', dict(departmentId=9999), 422),
     ('EMP-22', 'Email công việc sai định dạng', dict(workEmail='abc'), 422),
     ('EMP-23', 'Thiếu họ tên', dict(fullName=''), 422),
-    ('EMP-24', 'Trùng mã nhân viên NV001', dict(code='NV001', workEmail='zz'+TS+'@hnqmedia.example'), 409),
-    ('EMP-25', 'Trùng email công việc', dict(workEmail='nv001@hnqmedia.example'), 409),
+    ('EMP-24', 'Trùng mã nhân viên NV001', dict(code='NV001', workEmail='zz'+TS+'@hnqmedia.com'), 409),
+    ('EMP-25', 'Trùng email công việc', dict(workEmail='nv001@hnqmedia.com'), 409),
     ('EMP-26', 'CCCD sai định dạng (chữ, 3 ký tự)', dict(nationalId='x' + TS), 422),
     ('EMP-27', 'SĐT sai định dạng', dict(phone='abc-xyz'), 422),
     ('EMP-28', 'Chức danh không thuộc phòng ban (DIRECTOR vào Content)', dict(jobTitleId=1), 422),
@@ -77,11 +77,11 @@ for tid, name, kw, exp in [
     check(tid, f'Tạo NV: {name} -> {exp}', s == exp, (s, code(b), b.get('message') if isinstance(b, dict) else ''))
 s, b = call('POST', '/employees', hr, emp_body(fullName='<img src=x onerror=alert(1)>'))
 check('EMP-31', 'Họ tên chứa HTML được lưu nguyên văn (FE phải escape)', s == 201, (s, code(b)))
-s, b = call('POST', '/employees', hr, emp_body(workEmail='NV001@HNQMEDIA.EXAMPLE'))
-check('EMP-45', 'Tạo NV trùng email công việc khác hoa/thường (NV001@HNQMEDIA.EXAMPLE) -> 409', s == 409, (s, code(b)))
+s, b = call('POST', '/employees', hr, emp_body(workEmail='NV001@HNQMEDIA.COM'))
+check('EMP-45', 'Tạo NV trùng email công việc khác hoa/thường (NV001@HNQMEDIA.COM) -> 409', s == 409, (s, code(b)))
 xss_id = b['summary']['id'] if s == 201 else None
 TS2 = TS + 'b'
-s, b = call('POST', '/employees', hr, emp_body(code='TST' + TS2, workEmail=f'tst{TS2}@hnqmedia.example'))
+s, b = call('POST', '/employees', hr, emp_body(code='TST' + TS2, workEmail=f'tst{TS2}@hnqmedia.com'))
 print(s,b) if s!=201 else None
 check('EMP-32', 'HR tạo nhân viên hợp lệ -> 201, trạng thái ONBOARDING', s == 201 and b['summary']['status'] == 'ONBOARDING', (s, b))
 nid = b['summary']['id']
@@ -190,7 +190,7 @@ newpw = b.get('temporaryPassword')
 newacc = b['account']['id']
 s, b = call('POST', f'/account-requests/{rid}/process', adm, {})
 check('ACC-07', 'Xử lý lại đề nghị đã DONE -> 409', s == 409, s)
-s, b = call('POST', '/auth/login', body={'email': f'tst{TS2}@hnqmedia.example', 'password': newpw})
+s, b = call('POST', '/auth/login', body={'email': f'tst{TS2}@hnqmedia.com', 'password': newpw})
 check('ACC-08', 'NV mới đăng nhập bằng MK tạm', s == 200 and b['mustChangePassword'], (s, code(b)))
 nt = b['token']
 s, b = call('GET', '/leave-balances/me', nt)
@@ -223,10 +223,10 @@ check('ACC-15', 'Admin tự đổi role -> 403', s == 403, (s, code(b)))
 s, b = call('POST', f'/accounts/{newacc}/lock', adm, {'reason': 'kt'})
 s2, _ = call('GET', '/auth/me', nt)
 check('ACC-16', 'Khóa TK -> token hiện tại bị thu hồi ngay', b.get('status') == 'LOCKED' and s2 == 401, (b.get('status'), s2))
-s, b = call('POST', '/auth/login', body={'email': f'tst{TS2}@hnqmedia.example', 'password': newpw})
+s, b = call('POST', '/auth/login', body={'email': f'tst{TS2}@hnqmedia.com', 'password': newpw})
 check('ACC-17', 'TK bị khóa không đăng nhập được', s == 401 and code(b) == 'ACCOUNT_UNAVAILABLE', (s, b))
 call('POST', f'/accounts/{newacc}/unlock', adm, {'reason': 'kt'})
-s, b = call('POST', '/auth/login', body={'email': f'tst{TS2}@hnqmedia.example', 'password': newpw})
+s, b = call('POST', '/auth/login', body={'email': f'tst{TS2}@hnqmedia.com', 'password': newpw})
 check('ACC-18', 'Mở khóa -> đăng nhập lại được', s == 200, s)
 s, b = call('POST', '/accounts/999999/lock', adm, {'reason': 'x'})
 check('ACC-19', 'Khóa TK không tồn tại -> 404', s == 404, s)
@@ -284,7 +284,7 @@ check('EMP-41', 'Cho nghỉ việc ngày tương lai', s == 200, (s, b))
 s, b = call('GET', f'/employees/{nid}', hr)
 check('EMP-42', 'Nghỉ việc tương lai: trạng thái vẫn ACTIVE tới ngày nghỉ', b['summary']['status'] != 'TERMINATED',
       f"status={b['summary']['status']} ngay lập tức dù ngày nghỉ 31/12 (lương/chấm công tháng 12 có thể bị loại)")
-s, b = call('POST', '/auth/login', body={'email': f'tst{TS2}@hnqmedia.example', 'password': newpw})
+s, b = call('POST', '/auth/login', body={'email': f'tst{TS2}@hnqmedia.com', 'password': newpw})
 check('EMP-43', 'Nghỉ việc tương lai: vẫn đăng nhập được (BUG-13)', s == 200, s)
 s, b = call('GET', f'/contracts/{cid}', hr)
 check('EMP-44', 'Nghỉ việc tương lai: HĐ vẫn hiệu lực đến ngày nghỉ', b['status'] == 'ACTIVE', f"HĐ chuyển {b['status']} ngay")

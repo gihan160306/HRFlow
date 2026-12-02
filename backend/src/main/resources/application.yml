@@ -44,8 +44,10 @@ app:
 hrflow:
   mail:
     enabled: ${MAIL_ENABLED:true}
-    from: ${MAIL_FROM:no-reply@hnqmedia.example}
+    from: ${MAIL_FROM:no-reply@hnqmedia.com}
     app-url: ${HRFLOW_APP_URL:http://localhost:3000}
+    # Chỉ để demo: chuyển mọi thư về một địa chỉ (vd Gmail cá nhân). Bỏ trống khi chạy thật.
+    redirect-to: ${MAIL_REDIRECT_TO:}
   security:
     # Proxy được tin để đọc X-Real-IP/X-Forwarded-For (giới hạn đăng nhập theo IP). Mặc định: loopback + dải nội bộ Docker.
     trusted-proxies: ${HRFLOW_TRUSTED_PROXIES:127.0.0.0/8,::1/128,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}

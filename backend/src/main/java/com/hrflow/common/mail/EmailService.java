@@ -18,6 +18,7 @@ import jakarta.mail.internet.MimeMessage;
  * Dịch vụ email (outbox): thông báo quan trọng (đơn nghỉ/OT được duyệt hoặc từ chối, phiếu lương mới, cảnh báo hợp đồng…)
  * được ghi vào bảng email_log trong cùng giao dịch, job nền gửi qua SMTP và thử lại tối đa 3 lần.
  * Khi phát triển/demo dùng Mailpit (hộp thư giả, xem tại http://localhost:8025); khi triển khai thật chỉ cần đổi MAIL_HOST/MAIL_PORT.
+ * MAIL_REDIRECT_TO (chỉ để demo): chuyển mọi thư về một địa chỉ duy nhất, ví dụ Gmail cá nhân.
  * Người dùng tắt nhận email trong tùy chọn thông báo thì không gửi (mặc định bật).
  */
 @Service
@@ -31,16 +32,20 @@ public class EmailService {
     private final boolean enabled;
     private final String from;
     private final String appUrl;
+    /** Demo: khác rỗng thì mọi thư gửi về địa chỉ này (người nhận gốc ghi trong thư); bỏ trống khi chạy thật. */
+    private final String redirectTo;
 
     public EmailService(JdbcTemplate jdbc, JavaMailSender sender,
                         @Value("${hrflow.mail.enabled:true}") boolean enabled,
-                        @Value("${hrflow.mail.from:no-reply@hnqmedia.example}") String from,
-                        @Value("${hrflow.mail.app-url:http://localhost:3000}") String appUrl) {
+                        @Value("${hrflow.mail.from:no-reply@hnqmedia.com}") String from,
+                        @Value("${hrflow.mail.app-url:http://localhost:3000}") String appUrl,
+                        @Value("${hrflow.mail.redirect-to:}") String redirectTo) {
         this.jdbc = jdbc;
         this.sender = sender;
         this.enabled = enabled;
         this.from = from;
         this.appUrl = appUrl.replaceAll("/+$", "");
+        this.redirectTo = redirectTo == null ? "" : redirectTo.trim();
     }
 
     /** Đưa email vào hàng đợi cho một tài khoản (bỏ qua KIOSK, tài khoản không hoạt động, người đã tắt nhận email). */
@@ -92,9 +97,19 @@ public class EmailService {
                 MimeMessage mime = sender.createMimeMessage();
                 MimeMessageHelper h = new MimeMessageHelper(mime, "UTF-8");
                 h.setFrom(from);
-                h.setTo((String) m.get("recipient"));
-                h.setSubject((String) m.get("subject"));
-                h.setText((String) m.get("body"), true);
+                String recipient = (String) m.get("recipient");
+                String subject = (String) m.get("subject");
+                String body = (String) m.get("body");
+                if (!redirectTo.isEmpty()) {
+                    // Chế độ demo: giữ nguyên dữ liệu, chỉ đổi nơi nhận và ghi rõ người nhận gốc.
+                    body = "<p style=\"background:#fef3c7;color:#92400e;padding:6px 10px;border-radius:6px;font:12px Arial\">"
+                            + "[Demo] Thư này đáng lẽ gửi tới: <b>" + esc(recipient) + "</b></p>" + body;
+                    subject = subject + " → " + recipient;
+                    recipient = redirectTo;
+                }
+                h.setTo(recipient);
+                h.setSubject(subject);
+                h.setText(body, true);
                 sender.send(mime);
                 jdbc.update("UPDATE email_log SET status = 'SENT', attempts = attempts + 1, sent_at = now(), last_error = NULL WHERE id = ?", id);
             } catch (Exception ex) {

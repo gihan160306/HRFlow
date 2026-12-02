@@ -44,22 +44,22 @@ test.describe('Email service (outbox + Mailpit)', () => {
 
   test('EM-11..14: gửi đơn nghỉ -> Lead nhận email; duyệt/từ chối -> nhân viên nhận email', async ({ request }) => {
     test.setTimeout(150_000); // ba lần chờ email, mỗi lần tối đa 45 giây
-    const t = await login(request, 'nv044@hnqmedia.example');
+    const t = await login(request, 'nv044@hnqmedia.com');
     const lead = await login(request, USERS.lead);
     const l = await call(request, 'POST', '/leave-requests?submit=true', t, { leaveTypeId: 3, unit: 'FULL_DAY', startDate: '2027-01-11', endDate: '2027-01-11', reason: 'email' });
-    expect(await waitEmail(request, 'nv008@hnqmedia.example', 'Đơn nghỉ chờ duyệt')).not.toBeNull();
+    expect(await waitEmail(request, 'nv008@hnqmedia.com', 'Đơn nghỉ chờ duyệt')).not.toBeNull();
     await call(request, 'POST', `/leave-requests/${l.body.id}/approve`, lead, { reason: 'ok' });
-    const sent = await waitEmail(request, 'nv044@hnqmedia.example', 'Đơn nghỉ được duyệt');
+    const sent = await waitEmail(request, 'nv044@hnqmedia.com', 'Đơn nghỉ được duyệt');
     expect(sent).not.toBeNull();
     expect(sent.attempts).toBe(1);
     expect(sent.lastError).toBeFalsy();
     const l2 = await call(request, 'POST', '/leave-requests?submit=true', t, { leaveTypeId: 3, unit: 'FULL_DAY', startDate: '2027-01-12', endDate: '2027-01-12', reason: 'từ chối' });
     await call(request, 'POST', `/leave-requests/${l2.body.id}/reject`, lead, { reason: 'Trùng lịch dự án' });
-    expect(await waitEmail(request, 'nv044@hnqmedia.example', 'Đơn nghỉ bị từ chối')).not.toBeNull();
+    expect(await waitEmail(request, 'nv044@hnqmedia.com', 'Đơn nghỉ bị từ chối')).not.toBeNull();
   });
 
   test('EM-15..17: tắt nhận email thì vẫn có thông báo trong ứng dụng nhưng không có email; bật lại thì gửi tiếp', async ({ request }) => {
-    const email = 'nv045@hnqmedia.example';
+    const email = 'nv045@hnqmedia.com';
     const t = await login(request, email);
     const lead = await login(request, USERS.lead);
     const hr = await login(request, USERS.hr);
@@ -92,7 +92,7 @@ test.describe('Email service (outbox + Mailpit)', () => {
 test.describe('Mã hóa dữ liệu nhạy cảm (CCCD, số tài khoản)', () => {
   const mk = (extra: Record<string, unknown> = {}) => {
     const u = uniq();
-    return { code: `EC${u}`, fullName: 'Mã Hóa Thử', employeeType: 'FULL_TIME', hireDate: '2026-12-01', wageRegion: 'REGION_I', departmentId: 3, jobTitleId: 7, workEmail: `ec${u}@hnqmedia.example`, ...extra };
+    return { code: `EC${u}`, fullName: 'Mã Hóa Thử', employeeType: 'FULL_TIME', hireDate: '2026-12-01', wageRegion: 'REGION_I', departmentId: 3, jobTitleId: 7, workEmail: `ec${u}@hnqmedia.com`, ...extra };
   };
 
   test('ENC-01/04: tạo nhân viên có CCCD và số tài khoản; HR xem được giá trị gốc', async ({ request }) => {
