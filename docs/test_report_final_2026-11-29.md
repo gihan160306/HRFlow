@@ -6,7 +6,7 @@
 >
 > **Cập nhật sau báo cáo:** 5 lỗi còn lại (chấm dứt hợp đồng ngày tương lai, lương cơ bản bằng 0, MST 13 số, lọc nhật ký theo người thực hiện, vượt giới hạn đăng nhập theo IP) đã được sửa; xem báo cáo cuối kỳ `docs/BaoCao_CuoiKi_CNPM_HRFlow_v3.docx` Mục 6.3. Các ca trong báo cáo này phản ánh trạng thái trước đợt sửa đó.
 >
-> **Số liệu mới nhất (thay cho số 913 ca / 44 unit test bên dưới):** 57 unit test, 357 ca Playwright (313 API + 44 giao diện), 877 ca hồi quy Python (t1–t8, gồm cả nhóm email và mã hóa), độ phủ JaCoCo 90,3%; CI lần chạy #67 đạt cả 4 job.
+> **Số liệu mới nhất (thay cho số 913 ca / 44 unit test bên dưới):** 57 unit test, 379 ca Playwright (335 API + 44 giao diện), 877 ca hồi quy Python (t1–t8, gồm cả nhóm email và mã hóa), độ phủ JaCoCo 90,3%; CI lần chạy #82 (02/12/2026) đạt cả 4 job.
 
 ## 1. Kết luận
 

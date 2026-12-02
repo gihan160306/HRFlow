@@ -69,7 +69,7 @@ Nhóm soạn danh sách câu hỏi ngày **25/11/2026** (tài liệu "HRFlow –
 | GV-06 | Quản lý yêu cầu | Change request chấm công (DEC-10) trình bày thế nào trong báo cáo? | Một mục riêng: lý do, phạm vi ảnh hưởng, tài liệu đã cập nhật | | | |
 | GV-07 | Kỹ thuật | Kiến trúc monolith Spring Boot chia module, OpenAPI contract-first đã ổn chưa? | – | | | |
 | GV-08 | Bảo mật | JWT, RBAC 4 role, grant lương riêng, audit log đã đủ sâu chưa? | – | | | Bổ sung mã hóa AES-256-GCM, giới hạn IP |
-| GV-09 | Kiểm thử | Yêu cầu tối thiểu về kiểm thử? Có cần báo cáo độ phủ không? | Thêm test phân quyền PM-xx, test tích hợp luồng lương, bật CI | | | Đã có 57 unit test, 877 ca hồi quy Python, 357 ca Playwright; độ phủ 90,3% |
+| GV-09 | Kiểm thử | Yêu cầu tối thiểu về kiểm thử? Có cần báo cáo độ phủ không? | Thêm test phân quyền PM-xx, test tích hợp luồng lương, bật CI | | | Đã có 57 unit test, 877 ca hồi quy Python, 379 ca Playwright; độ phủ 90,3% |
 | GV-10 | Demo | Demo trên máy nhóm bằng Docker được không? Thời lượng bao lâu? | Chạy Docker trên máy nhóm | | | |
 | GV-11 | Demo | Demo theo kịch bản xuyên suốt hay từng module? | Kịch bản xuyên suốt | | | |
 | GV-12 | Demo | Chấm công bằng camera mô phỏng một phần (SIM-03) có bị trừ điểm không? | Ghi rõ phần mô phỏng trong demo | | | |
